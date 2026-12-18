@@ -8,6 +8,7 @@ import com.gielinor_sessions.player_state_domain.PlayerState;
 import com.gielinor_sessions.task.ActivityDefinition;
 import com.gielinor_sessions.task.AssignmentTier;
 import com.gielinor_sessions.task.CompletionSignal;
+import com.gielinor_sessions.task.ObjectiveDefinition.AmountRange;
 import com.gielinor_sessions.task.ObjectiveType;
 import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskFilters;
@@ -26,6 +27,27 @@ import org.junit.Test;
 
 public class SkillingActivityTest
 {
+	@Test
+	public void skillsShareOneTierTablePerObjectiveUnit()
+	{
+		List<ActivityDefinition> skills = SkillingActivity.entries(true);
+		for (ActivityDefinition skill : skills)
+		{
+			assertBands(skill, ObjectiveType.ELAPSED_TIME, 15, 30, 60, 120);
+			assertBands(skill, ObjectiveType.EXPERIENCE_GAIN, 8_000, 20_000, 45_000, 90_000);
+		}
+
+		List<ActivityDefinition> recipeSkills = skills.stream()
+		    .filter(skill -> skill.getObjectives().stream()
+		        .anyMatch(objective -> objective.getType() == ObjectiveType.ITEM_PRODUCTION))
+		    .collect(Collectors.toList());
+		assertEquals(2, recipeSkills.size());
+		for (ActivityDefinition skill : recipeSkills)
+		{
+			assertBands(skill, ObjectiveType.ITEM_PRODUCTION, 50, 125, 300, 600);
+		}
+	}
+
 	@Test
 	public void freePoolKeepsFreeSkillsAndRecipes()
 	{
@@ -122,5 +144,22 @@ public class SkillingActivityTest
 		TaskFilters filters = new TaskFilters(Set.of(TaskType.SKILLING), Set.of(AssignmentTier.EASY), Set.of(),
 		    Map.of(TaskType.SKILLING, Set.of(type)));
 		return new TaskRoller(new Random(21)).roll(crafting, state, filters, activity -> Status.MET);
+	}
+
+	private static void assertBands(ActivityDefinition skill, ObjectiveType type, int... upperBounds)
+	{
+		Map<AssignmentTier, AmountRange> bands = skill.getObjectives().stream()
+		    .filter(objective -> objective.getType() == type)
+		    .findFirst().orElseThrow().getTierRanges();
+		int previousUpperBound = 0;
+		int index = 0;
+		for (AssignmentTier tier : AssignmentTier.values())
+		{
+			AmountRange band = bands.get(tier);
+			int upperBound = upperBounds[index++];
+			assertEquals(previousUpperBound, band.getLowerExclusive());
+			assertEquals(upperBound, band.getUpperInclusive());
+			previousUpperBound = upperBound;
+		}
 	}
 }

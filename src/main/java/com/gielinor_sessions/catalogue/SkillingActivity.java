@@ -18,34 +18,31 @@ import net.runelite.api.Skill;
 
 public enum SkillingActivity
 {
-	CRAFTING("skilling.crafting", Skill.CRAFTING, "Crafting", false, bands(8_000, 20_000, 40_000, 80_000),
+	CRAFTING("skilling.crafting", Skill.CRAFTING, "Crafting", false,
 	    recipe(SkillingRecipe.GREEN_DHIDE_BODY, count -> "Craft " + count
-	        + (count == 1 ? " green d'hide body" : " green d'hide bodies"), bands(75, 200, 450, 750))),
-	SMITHING("skilling.smithing", Skill.SMITHING, "Smithing", false, bands(5_000, 12_000, 25_000, 50_000)),
-	COOKING("skilling.cooking", Skill.COOKING, "Cooking", false, bands(8_000, 20_000, 45_000, 90_000),
-	    recipe(SkillingRecipe.LOBSTER, count -> "Cook " + count + (count == 1 ? " lobster" : " lobsters"),
-	        bands(50, 125, 300, 600))),
-	FLETCHING("skilling.fletching", Skill.FLETCHING, "Fletching", true, bands(8_000, 20_000, 45_000, 90_000)),
-	WOODCUTTING("skilling.woodcutting", Skill.WOODCUTTING, "Woodcutting", false,
-	    bands(4_000, 10_000, 20_000, 40_000)),
-	AGILITY("skilling.agility", Skill.AGILITY, "Agility", true, bands(2_000, 5_000, 10_000, 20_000));
+	        + (count == 1 ? " green d'hide body" : " green d'hide bodies"))),
+	SMITHING("skilling.smithing", Skill.SMITHING, "Smithing", false),
+	COOKING("skilling.cooking", Skill.COOKING, "Cooking", false,
+	    recipe(SkillingRecipe.LOBSTER, count -> "Cook " + count + (count == 1 ? " lobster" : " lobsters"))),
+	FLETCHING("skilling.fletching", Skill.FLETCHING, "Fletching", true),
+	WOODCUTTING("skilling.woodcutting", Skill.WOODCUTTING, "Woodcutting", false),
+	AGILITY("skilling.agility", Skill.AGILITY, "Agility", true);
 
 	private final boolean membersOnly;
 	private final ActivityDefinition membersDefinition;
 	private final ActivityDefinition freeDefinition;
 
-	SkillingActivity(String id, Skill skill, String name, boolean membersOnly,
-	    Map<AssignmentTier, AmountRange> xpBands, ObjectiveDefinition... recipes)
+	SkillingActivity(String id, Skill skill, String name, boolean membersOnly, ObjectiveDefinition... recipes)
 	{
 		this.membersOnly = membersOnly;
 		List<ObjectiveDefinition> objectives = List.of(
 		    new ObjectiveDefinition("train-for-time", ObjectiveType.ELAPSED_TIME,
 		        new CompletionSignal(CompletionSignal.Type.ELAPSED_TIME, skill.name()), List.of(),
-		        bands(15, 30, 60, 120),
+		        Bands.MINUTES,
 		        minutes -> "Train " + name + " for " + minutes + (minutes == 1 ? " minute" : " minutes")),
 		    new ObjectiveDefinition("gain-xp", ObjectiveType.EXPERIENCE_GAIN,
 		        new CompletionSignal(CompletionSignal.Type.SKILL_XP_GAIN, skill.name()), List.of(),
-		        xpBands, xp -> "Gain " + xp + " " + name + " XP"));
+		        Bands.EXPERIENCE, xp -> "Gain " + xp + " " + name + " XP"));
 		List<ObjectiveDefinition> membersObjectives = new ArrayList<>(objectives);
 		membersObjectives.addAll(List.of(recipes));
 		membersDefinition = definition(id, name, skill, membersObjectives);
@@ -80,13 +77,12 @@ public enum SkillingActivity
 		    List.of(new AD_SKILL_REQUIREMENT(skill, 1)), objectives);
 	}
 
-	private static ObjectiveDefinition recipe(SkillingRecipe recipe, IntFunction<String> describe,
-	    Map<AssignmentTier, AmountRange> bands)
+	private static ObjectiveDefinition recipe(SkillingRecipe recipe, IntFunction<String> describe)
 	{
 		return new ObjectiveDefinition(recipe.getId(), ObjectiveType.ITEM_PRODUCTION,
 		    new CompletionSignal(CompletionSignal.Type.EXACT_SKILL_XP_GAIN, recipe.getId()),
 		    List.of(new AD_SKILL_REQUIREMENT(recipe.getSkill(), recipe.getRequiredLevel())),
-		    bands, describe);
+		    Bands.ITEM_COUNT, describe);
 	}
 
 	private static Map<AssignmentTier, AmountRange> bands(int easy, int medium, int hard, int elite)
@@ -96,5 +92,12 @@ public enum SkillingActivity
 		    AssignmentTier.MEDIUM, new AmountRange(easy, medium),
 		    AssignmentTier.HARD, new AmountRange(medium, hard),
 		    AssignmentTier.ELITE, new AmountRange(hard, elite));
+	}
+
+	private static final class Bands
+	{
+		private static final Map<AssignmentTier, AmountRange> MINUTES = bands(15, 30, 60, 120);
+		private static final Map<AssignmentTier, AmountRange> EXPERIENCE = bands(8_000, 20_000, 45_000, 90_000);
+		private static final Map<AssignmentTier, AmountRange> ITEM_COUNT = bands(50, 125, 300, 600);
 	}
 }

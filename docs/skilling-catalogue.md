@@ -2,7 +2,13 @@
 
 `SkillingActivity.entries(membersWorld)` supplies six skill activities and their generic timed and XP objectives. Pass the active RuneLite world's membership flag, and use the free pool when world access is unknown. The free pool excludes Agility and Fletching, and omits the members-only Crafting recipe. Generic objectives require a known base skill level from the active account's snapshot. Each recipe adds its own level gate. [Skill membership](https://oldschool.runescape.wiki/w/Skill)
 
-Timed bands end at 15, 30, 60, and 120 minutes. Experience and output band boundaries are provisional catalogue settings. They are conservative initial targets for varied methods and levels. Calibrate them with player feedback. The roller skips disabled bands and labels the task with the tier containing the selected target.
+Each objective unit has one provisional tier table shared by every skill and recipe. The roller skips disabled bands and labels the task with the tier containing the selected target.
+
+| Unit | Easy | Medium | Hard | Elite |
+|---|---:|---:|---:|---:|
+| Minutes | 1–15 | 16–30 | 31–60 | 61–120 |
+| XP | 1–8,000 | 8,001–20,000 | 20,001–45,000 | 45,001–90,000 |
+| Items | 1–50 | 51–125 | 126–300 | 301–600 |
 
 | Recipe objective | Minimum level | Single award |
 |---|---:|---:|
