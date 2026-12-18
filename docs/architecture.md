@@ -52,7 +52,7 @@ The roll produces a task type, activity, assignment tier, objective, and amount.
 - Treat a known missing requirement and an unreadable requirement as separate cases. While a mandatory requirement is unverified, leave the job out of the automatic roll. If the pool is empty, explain whether the filters or missing progress data prevented a result.
 - Timed objectives use elapsed time. The remaining timer decision is whether elapsed time includes periods when the player is logged out or the session is paused.
 - A quest objective finishes when the assigned quest reaches its completed state. A boss kill objective advances by the change in the assigned boss's qualifying kill count. A skill XP objective counts XP gained in the assigned skill.
-- Item production uses matching XP gains as a proxy. A gain matching the assigned recipe's XP per item in the assigned skill counts as one item. Accept that another action in the same skill can award the same amount and advance the job. Handling XP gains that combine multiple actions remains open.
+- Item production uses exact XP gains as a proxy. A single gain in the assigned skill exactly equal to the recipe's XP per item counts as one item. Ignore multiples and other amounts. Another action in the same skill that awards exactly the same XP can advance the job.
 - Before expanding the catalogue, describe a few representative jobs. For each, record what unlocks the activity, what must be true to start that specific job, what event or state counts as progress, and what can make that signal ambiguous.
 
 ## Session recovery
