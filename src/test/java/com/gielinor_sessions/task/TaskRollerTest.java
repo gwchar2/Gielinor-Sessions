@@ -28,9 +28,9 @@ public class TaskRollerTest
 	public void rollsTypeThenActivityThenTierThenObjectiveThenAmount()
 	{
 		ObjectiveDefinition xp = objective("xp", ObjectiveType.EXPERIENCE_GAIN, List.of(),
-		    Map.of(AssignmentTier.EASY, range(1, 1), AssignmentTier.HARD, range(10, 20)));
+		    1, Map.of(AssignmentTier.EASY, 1, AssignmentTier.HARD, 20));
 		ObjectiveDefinition time = objective("time", ObjectiveType.ELAPSED_TIME, List.of(),
-		    Map.of(AssignmentTier.HARD, range(45, 60)));
+		    1, Map.of(AssignmentTier.HARD, 60));
 		List<ActivityDefinition> entries = List.of(
 		    activity("diary", TaskType.ACHIEVEMENT_DIARY, List.of(), xp),
 		    activity("mining", TaskType.SKILLING, List.of(), xp),
@@ -51,7 +51,7 @@ public class TaskRollerTest
 		RolledTask result = new TaskRoller(random).roll(entries, player, ALL,
 		    activity -> Status.MET).getTask().orElseThrow();
 
-		assertEquals(List.of(2, 2, 2, 2, 16), bounds);
+		assertEquals(List.of(2, 2, 2, 2, 60), bounds);
 		assertEquals("smithing", result.getActivityId());
 		assertEquals(AssignmentTier.HARD, result.getAssignmentTier());
 		assertEquals("time", result.getObjectiveId());
@@ -62,7 +62,7 @@ public class TaskRollerTest
 	public void sameSeedAndInputsProduceTheSameTask()
 	{
 		ObjectiveDefinition time = objective("time", ObjectiveType.ELAPSED_TIME, List.of(),
-		    Map.of(AssignmentTier.MEDIUM, range(21, 45)));
+		    1, Map.of(AssignmentTier.MEDIUM, 45));
 		List<ActivityDefinition> entries = List.of(
 		    activity("mining", TaskType.SKILLING, List.of(), time),
 		    activity("smithing", TaskType.SKILLING, List.of(), time));
@@ -73,14 +73,57 @@ public class TaskRollerTest
 		    activity -> Status.MET).getTask().orElseThrow();
 
 		assertEquals(first, second);
-		assertTrue(first.getAmount() >= 21 && first.getAmount() <= 45);
+		assertTrue(first.getAmount() >= 1 && first.getAmount() <= 45);
+	}
+
+	@Test
+	public void mediumOnlyRollIncludesAmountsAtOrBelowTheEasyCap()
+	{
+		ObjectiveDefinition timed = objective("time", ObjectiveType.ELAPSED_TIME, List.of(),
+		    1, Map.of(AssignmentTier.EASY, 20, AssignmentTier.MEDIUM, 40));
+		ActivityDefinition mining = activity("mining", TaskType.SKILLING, List.of(), timed);
+		TaskFilters mediumOnly = new TaskFilters(Set.of(TaskType.SKILLING),
+		    Set.of(AssignmentTier.MEDIUM), Set.of(), Map.of());
+		Random firstChoice = new Random()
+		{
+			@Override
+			public int nextInt(int bound)
+			{
+				return 0;
+			}
+		};
+		Random lastChoice = new Random()
+		{
+			@Override
+			public int nextInt(int bound)
+			{
+				return bound - 1;
+			}
+		};
+
+		RolledTask minimum = new TaskRoller(firstChoice).roll(List.of(mining), player, mediumOnly,
+		    item -> Status.MET).getTask().orElseThrow();
+		RolledTask maximum = new TaskRoller(lastChoice).roll(List.of(mining), player, mediumOnly,
+		    item -> Status.MET).getTask().orElseThrow();
+
+		assertEquals(AssignmentTier.MEDIUM, minimum.getAssignmentTier());
+		assertEquals(1, minimum.getAmount());
+		assertEquals(AssignmentTier.MEDIUM, maximum.getAssignmentTier());
+		assertEquals(40, maximum.getAmount());
+	}
+
+	@Test(expected = IllegalArgumentException.class)
+	public void rejectsDecreasingCapsAcrossSupportedTiers()
+	{
+		objective("time", ObjectiveType.ELAPSED_TIME, List.of(),
+		    1, Map.of(AssignmentTier.EASY, 20, AssignmentTier.HARD, 19));
 	}
 
 	@Test
 	public void filtersFormatsIndependentlyPerTypeAndHonorsActivityExclusions()
 	{
 		ObjectiveDefinition timed = objective("time", ObjectiveType.ELAPSED_TIME, List.of(),
-		    Map.of(AssignmentTier.EASY, range(10, 10)));
+		    10, Map.of(AssignmentTier.EASY, 10));
 		TaskFilters filters = new TaskFilters(Set.of(TaskType.SKILLING, TaskType.BOSS_KILL),
 		    Set.of(AssignmentTier.EASY), Set.of("banned-boss"),
 		    Map.of(TaskType.SKILLING, Set.of(ObjectiveType.EXPERIENCE_GAIN),
@@ -103,7 +146,7 @@ public class TaskRollerTest
 	{
 		Requirement levelCheck = new AD_SKILL_REQUIREMENT(Skill.SMITHING, 20);
 		ObjectiveDefinition xp = objective("xp", ObjectiveType.EXPERIENCE_GAIN, List.of(levelCheck),
-		    Map.of(AssignmentTier.EASY, range(100, 100)));
+		    100, Map.of(AssignmentTier.EASY, 100));
 		ActivityDefinition activity = activity("smithing", TaskType.SKILLING, List.of(), xp);
 		TaskRoller roller = new TaskRoller(new Random(1));
 
@@ -142,16 +185,12 @@ public class TaskRollerTest
 	}
 
 	private static ObjectiveDefinition objective(String id, ObjectiveType type,
-	    List<Requirement> requirements, Map<AssignmentTier, ObjectiveDefinition.AmountRange> amounts)
+	    List<Requirement> requirements, int minimumAmount, Map<AssignmentTier, Integer> tierCaps)
 	{
 		CompletionSignal.Type signalType = type == ObjectiveType.ELAPSED_TIME
 		    ? CompletionSignal.Type.ELAPSED_TIME : CompletionSignal.Type.SKILL_XP_GAIN;
-		return new ObjectiveDefinition(id, type, new CompletionSignal(signalType, id), requirements, amounts,
+		return new ObjectiveDefinition(id, type, new CompletionSignal(signalType, id), requirements,
+		    minimumAmount, tierCaps,
 		    amount -> "Target " + amount);
-	}
-
-	private static ObjectiveDefinition.AmountRange range(int minimum, int maximum)
-	{
-		return new ObjectiveDefinition.AmountRange(minimum, maximum);
 	}
 }

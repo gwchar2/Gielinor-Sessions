@@ -53,7 +53,7 @@ public final class DiaryActivityCatalogue
 		AssignmentTier tier = AssignmentTier.valueOf(task.getGroup().getTier().name());
 		ObjectiveDefinition objective = new ObjectiveDefinition("complete", ObjectiveType.DIARY_COMPLETION,
 		    new CompletionSignal(CompletionSignal.Type.DIARY_TASK_STATUS, task.name()),
-		    List.of(), Map.of(tier, new ObjectiveDefinition.AmountRange(1, 1)),
+		    List.of(), 1, Map.of(tier, 1),
 		    amount -> task.getDescription());
 		return new ActivityDefinition(id, task.getDescription(), TaskType.ACHIEVEMENT_DIARY, tier,
 		    task.getRequirements(), List.of(objective));

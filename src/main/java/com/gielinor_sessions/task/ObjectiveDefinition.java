@@ -14,18 +14,37 @@ public final class ObjectiveDefinition
 	private final ObjectiveType type;
 	private final CompletionSignal completionSignal;
 	private final List<Requirement> requirements;
-	private final Map<AssignmentTier, AmountRange> amounts;
+	private final int minimumAmount;
+	private final Map<AssignmentTier, Integer> tierCaps;
 	private final IntFunction<String> describe;
 
 	public ObjectiveDefinition(String id, ObjectiveType type, CompletionSignal completionSignal,
-	    List<Requirement> requirements, Map<AssignmentTier, AmountRange> amounts,
+	    List<Requirement> requirements, int minimumAmount, Map<AssignmentTier, Integer> tierCaps,
 	    IntFunction<String> describe)
 	{
 		this.id = id;
 		this.type = type;
 		this.completionSignal = completionSignal;
 		this.requirements = List.copyOf(requirements);
-		this.amounts = Map.copyOf(amounts);
+		if (minimumAmount < 1)
+		{
+			throw new IllegalArgumentException("Expected a positive minimum objective amount");
+		}
+		this.minimumAmount = minimumAmount;
+		this.tierCaps = Map.copyOf(tierCaps);
+		int previousCap = minimumAmount;
+		for (AssignmentTier tier : AssignmentTier.values())
+		{
+			Integer cap = this.tierCaps.get(tier);
+			if (cap != null)
+			{
+				if (cap < previousCap)
+				{
+					throw new IllegalArgumentException("An objective tier cap must meet the minimum and not decrease");
+				}
+				previousCap = cap;
+			}
+		}
 		this.describe = describe;
 	}
 
@@ -34,24 +53,14 @@ public final class ObjectiveDefinition
 		return describe.apply(amount);
 	}
 
-	public static final class AmountRange
+	boolean supports(AssignmentTier tier)
 	{
-		private final int minimum;
-		private final int maximum;
+		return tierCaps.containsKey(tier);
+	}
 
-		public AmountRange(int minimum, int maximum)
-		{
-			if (minimum < 1 || maximum < minimum)
-			{
-				throw new IllegalArgumentException("Expected a positive, ordered objective amount range");
-			}
-			this.minimum = minimum;
-			this.maximum = maximum;
-		}
-
-		int roll(Random random)
-		{
-			return minimum == maximum ? minimum : minimum + random.nextInt(maximum - minimum + 1);
-		}
+	int rollAmount(AssignmentTier tier, Random random)
+	{
+		int cap = tierCaps.get(tier);
+		return cap == minimumAmount ? minimumAmount : minimumAmount + random.nextInt(cap - minimumAmount + 1);
 	}
 }

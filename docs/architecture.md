@@ -123,18 +123,18 @@ For example, Scurrius starts in the Easy boss catalogue. A large kill target can
 
 Achievement diary tasks and combat achievements use their in-game tier to determine their plugin tier. The objective is to complete the named task once, and the roll checks prerequisites and completion status. Diary tiers map directly to the four plugin tiers. Easy, Medium, and Hard combat achievements also map directly. Elite, Master, and Grandmaster combat achievements all enter the Elite assignment pool.
 
-The current draft targets for assignments scaled by duration are Easy up to 20 minutes, Medium over 20 through 45 minutes, Hard over 45 through 90 minutes, and Elite over 90 through 180 minutes. Challenge-based jobs can meet a higher tier in less time. These bands are starting points for catalogue calibration.
+The current draft duration caps are 20 minutes for Easy, 45 for Medium, 90 for Hard, and 180 for Elite. Each tier rolls from the same positive objective minimum up to its own cap. A Medium-only roll can produce a duration of 20 minutes or less while remaining a Medium assignment. The caps are starting points for catalogue calibration.
 
 ## Rolling an assignment
 
 1. Check which activity, tier, and objective combinations are feasible for the current character. Apply the enabled types and assignment tiers, requirements, and objective limits. A type or activity enters the roll when at least one valid combination remains.
 2. Roll a task type, then an activity within that type.
 3. Roll an enabled assignment tier supported by that activity, then roll an objective supported at that tier.
-4. For a scalable objective, calculate the valid amount range using the selected tier and objective. Use the objective's minimum, estimated rate or time per unit, and sensible cap. Round the bounds to supported increments and roll a target within the range. Fixed objectives supply their own completion target.
+4. For a scalable objective, roll from its positive minimum through the selected tier's inclusive cap. The minimum is 1 unless the objective needs a larger minimum. Use the expected rate or time per unit and objective-specific limits to set the cap. A higher tier expands the range even when lower tiers are disabled. Fixed objectives supply their own completion target.
 
 For example, a Smithing roll could yield a time target, an XP target, or a count of a specific product. Each objective has its own units and viable range. A quantity-based objective with no valid amount at the selected tier is excluded before rolling. Enabled tiers govern the offered assignment. Lower base tiers widen the eligible activity pool when they can meet those assignments.
 
-The roll produces a task type, activity, assignment tier, objective, and amount. Each rolled task also has a player-facing description, unlock requirements, and a completion signal.
+The roll produces a task type, activity, assignment tier, objective, and amount. Each rolled task also has a player-facing description, unlock requirements, and a completion signal. Objective formats control filtering. Completion signals identify how tracking observes progress, such as exact skill XP gains for item production or encounter clears for a boss objective.
 
 ## Player opt-outs
 

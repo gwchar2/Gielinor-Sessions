@@ -82,7 +82,7 @@ public final class TaskRoller
 				for (AssignmentTier tier : AssignmentTier.values())
 				{
 					if (tier.compareTo(activity.getBaseTier()) < 0
-					    || !filters.allows(activity.getType(), tier, objective) || !objective.getAmounts().containsKey(tier))
+					    || !filters.allows(activity.getType(), tier, objective) || !objective.supports(tier))
 					{
 						continue;
 					}
@@ -115,7 +115,7 @@ public final class TaskRoller
 		EligibleActivity choice = choose(byType.get(type));
 		AssignmentTier tier = choose(new ArrayList<>(choice.objectives.keySet()));
 		ObjectiveDefinition objective = choose(choice.objectives.get(tier));
-		int amount = objective.getAmounts().get(tier).roll(random);
+		int amount = objective.rollAmount(tier, random);
 		RolledTask task = new RolledTask(type, choice.activity.getId(), choice.activity.getName(), tier,
 		    objective.getId(), objective.getType(), objective.describe(amount), amount, objective.getCompletionSignal());
 		log.debug("Rolled activity {} at tier {} with objective {} and target {}",
