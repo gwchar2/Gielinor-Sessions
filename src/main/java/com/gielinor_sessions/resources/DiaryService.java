@@ -154,7 +154,7 @@ public final class DiaryService
 		return parser.parse(client.getWidget(AD_WIDGET_IDS.TITLE), client.getWidget(AD_WIDGET_IDS.TEXT));
 	}
 
-	public void updateAchievementDiaries(PlayerState playerState)
+	public Map<AD_TASK, Boolean> updateAchievementDiaries(PlayerState playerState)
 	{
 		Map<AD_TASK, Boolean> observed = observeAchievementDiaries();
 
@@ -177,5 +177,6 @@ public final class DiaryService
 			log.debug("[DIARY] Observed {} statuses; {} total stored",
 			    observed.size(), playerState.getAchievementDiaryStatus().size());
 		}
+		return observed;
 	}
 }

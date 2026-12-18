@@ -2,34 +2,49 @@ package com.gielinor_sessions;
 
 import com.gielinor_sessions.catalogue.DiaryActivityCatalogue;
 import com.gielinor_sessions.persistence.DiarySnapshot;
+import com.gielinor_sessions.persistence.JsonTaskSessionStore;
 import com.gielinor_sessions.persistence.PersistenceCoordinator;
 import com.gielinor_sessions.player_state_domain.PlayerStateService;
 import com.gielinor_sessions.player_state_domain.PlayerStatePersistenceSupport;
 import com.gielinor_sessions.resources.DiaryService;
+import com.gielinor_sessions.resources.achievement_diaries.AD_LUMBRIDGE_TASK;
 import com.gielinor_sessions.resources.achievement_diaries.AD_TASK;
 import com.gielinor_sessions.resources.achievement_diaries.widgets.AD_WIDGET_IDS;
+import com.gielinor_sessions.session.TaskSession;
+import com.gielinor_sessions.session.TaskSessionService;
+import com.gielinor_sessions.task.CompletionSignal;
+import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskFilters;
 import com.gielinor_sessions.task.TaskRoller;
 import com.google.inject.Provides;
 import java.io.IOException;
+import java.time.Clock;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import javax.inject.Inject;
+import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Player;
+import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
+import net.runelite.api.events.AccountHashChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.RuneScapeProfile;
+import net.runelite.client.config.RuneScapeProfileType;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.util.Filepath;
 
 @Slf4j
 @PluginDescriptor(name = "Gielinor Sessions", internalName = "gielinor-sessions", legacyDataDirectory = "geilinor-sessions")
@@ -45,6 +60,10 @@ public class GielinorSessionsPlugin extends Plugin
 	private PersistenceCoordinator persistence;
 	@Inject
 	private DiaryService diaryService;
+	@Inject
+	private JsonTaskSessionStore taskSessionStore;
+	@Inject
+	private TaskSessionService taskSessions;
 
 	private final TaskRoller taskRoller = new TaskRoller(new Random());
 
@@ -62,13 +81,17 @@ public class GielinorSessionsPlugin extends Plugin
 		playerStateInitialized = false;
 		persistenceReady = false;
 		activeAccountName = null;
-		persistence.start(getPluginDirectory());
+		Filepath directory = getPluginDirectory();
+		persistence.start(directory);
+		taskSessionStore.start(directory);
+		taskSessions.start();
 		log.debug("Gielinor Sessions started");
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		taskSessions.stop();
 		saveActivePlayer();
 		clearActivePlayer();
 		persistence.stop();
@@ -78,6 +101,11 @@ public class GielinorSessionsPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
+		GameState state = event.getGameState();
+		if (state != GameState.LOGGED_IN && state != GameState.LOADING)
+		{
+			taskSessions.suspend();
+		}
 		if (event.getGameState() == GameState.LOGGED_IN)
 		{
 			initializePlayerState = true;
@@ -92,6 +120,11 @@ public class GielinorSessionsPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		if (activateTaskProfile())
+		{
+			taskSessions.current().ifPresent(this::seedSkillBaseline);
+			taskSessions.tick();
+		}
 		if (!initializePlayerState || client.getGameState() != GameState.LOGGED_IN
 		    || client.getLocalPlayer() == null || client.getLocalPlayer().getName() == null)
 		{
@@ -143,12 +176,22 @@ public class GielinorSessionsPlugin extends Plugin
 	{
 		if (event.getGroupId() != AD_WIDGET_IDS.GROUP)
 			return;
+		long generation = accountGeneration;
 		clientThread.invokeLater(() -> {
-			if (!playerStateInitialized || client.getGameState() != GameState.LOGGED_IN)
+			if (generation != accountGeneration || !playerStateInitialized || client.getGameState() != GameState.LOGGED_IN)
 				return;
 			Map<AD_TASK, Boolean> before = new HashMap<>(
 			    playerService.getPlayerState().getAchievementDiaryStatus());
-			playerService.updateAchievementDiaries();
+			Map<AD_TASK, Boolean> observed = playerService.updateAchievementDiaries();
+			if (activateTaskProfile())
+			{
+				observed.forEach((task, complete) -> {
+					if (complete && task instanceof AD_LUMBRIDGE_TASK)
+					{
+						taskSessions.observeComplete(CompletionSignal.Type.DIARY_TASK_STATUS, ((AD_LUMBRIDGE_TASK) task).name());
+					}
+				});
+			}
 			Map<AD_TASK, Boolean> after = playerService.getPlayerState().getAchievementDiaryStatus();
 			if (!before.equals(after))
 			{
@@ -195,10 +238,115 @@ public class GielinorSessionsPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
+		if (activateTaskProfile())
+		{
+			taskSessions.observeSkillXp(event.getSkill().name(), event.getXp());
+		}
 		playerService.updateSkill(
 		    event.getSkill(),
 		    event.getLevel(),
 		    event.getXp());
+	}
+
+	@Subscribe
+	public void onAccountHashChanged(AccountHashChanged event)
+	{
+		taskSessions.suspend();
+	}
+
+	public boolean acceptTask(RolledTask task)
+	{
+		requireSessionClientThread();
+		if (!activateTaskProfile())
+		{
+			return false;
+		}
+		CompletionSignal signal = task.getCompletionSignal();
+		switch (signal.getType())
+		{
+			case SKILL_XP_GAIN:
+			case EXACT_SKILL_XP_GAIN:
+				Integer baseline = readSkillCounter(signal);
+				return baseline != null && taskSessions.accept(task, baseline);
+			case ELAPSED_TIME:
+			case DIARY_TASK_STATUS:
+				return taskSessions.accept(task, null);
+			default:
+				return false;
+		}
+	}
+
+	public Optional<TaskSession> currentTaskSession()
+	{
+		requireSessionClientThread();
+		return activateTaskProfile() ? taskSessions.current() : Optional.empty();
+	}
+
+	private void requireSessionClientThread()
+	{
+		if (!client.isClientThread())
+		{
+			throw new IllegalStateException("Task sessions must be accessed on the client thread");
+		}
+	}
+
+	private boolean activateTaskProfile()
+	{
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			return false;
+		}
+		Player player = client.getLocalPlayer();
+		long hash = client.getAccountHash();
+		if (player == null || player.getName() == null || hash == RuneScapeProfile.ACCOUNT_HASH_INVALID)
+		{
+			taskSessions.suspend();
+			return false;
+		}
+		RuneScapeProfileType profileType = RuneScapeProfileType.getCurrent(client);
+		taskSessions.activate(profileType.name().toLowerCase(Locale.ROOT) + "-" + Long.toUnsignedString(hash, 16));
+		return true;
+	}
+
+	private void seedSkillBaseline(TaskSession session)
+	{
+		if (session.getStatus() != TaskSession.Status.ACTIVE || session.getLastCounter() != null)
+		{
+			return;
+		}
+		CompletionSignal signal = session.getTask().getCompletionSignal();
+		switch (signal.getType())
+		{
+			case SKILL_XP_GAIN:
+			case EXACT_SKILL_XP_GAIN:
+				Integer counter = readSkillCounter(signal);
+				if (counter != null)
+				{
+					taskSessions.observeSkillXp(skillId(signal), counter);
+				}
+				break;
+			default:
+				break;
+		}
+	}
+
+	private Integer readSkillCounter(CompletionSignal signal)
+	{
+		try
+		{
+			int counter = client.getSkillExperience(Skill.valueOf(skillId(signal)));
+			return counter < 0 ? null : counter;
+		}
+		catch (IllegalArgumentException e)
+		{
+			return null;
+		}
+	}
+
+	private static String skillId(CompletionSignal signal)
+	{
+		return signal.getType() == CompletionSignal.Type.EXACT_SKILL_XP_GAIN
+		    ? signal.getSkillId() : signal.getTargetId();
 	}
 
 	private void saveActivePlayer()
@@ -218,6 +366,13 @@ public class GielinorSessionsPlugin extends Plugin
 		persistenceReady = false;
 		activeAccountName = null;
 		observedSinceLogin.clear();
+	}
+
+	@Provides
+	@Singleton
+	TaskSessionService provideTaskSessions(JsonTaskSessionStore store)
+	{
+		return new TaskSessionService(store, System::nanoTime, Clock.systemUTC());
 	}
 
 	@Provides

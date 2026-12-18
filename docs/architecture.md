@@ -150,7 +150,7 @@ Apply these preferences when building the eligible pool, before rolling. A job m
 - Reuse the existing diary requirement model as the starting point for shared requirements. `AD_REQUIREMENT` currently evaluates a `PlayerState`, with checks for skill levels, quests, quest points, combat level, and alternatives. Add new requirement kinds and player-state fields as specific catalogue entries need them. Keep requirements for unlocking a specific activity separate from the progress signal that finishes it.
 - Omit completed one-time objectives. Evaluate repeatable objectives against progress earned after the player accepts the job.
 - Treat a known missing requirement and an unreadable requirement as separate cases. While a mandatory requirement is unverified, leave the job out of the automatic roll. If the pool is empty, explain whether the filters or missing progress data prevented a result.
-- Timed objectives use elapsed time. The remaining timer decision is whether elapsed time includes periods when the player is logged out or the session is paused.
+- Timed objectives use elapsed time while logged in. The timer pauses on logout and resumes from the saved elapsed time after login.
 - A quest objective finishes when the assigned quest reaches its completed state. A boss kill objective advances by the change in the assigned boss's qualifying kill count. A skill XP objective counts XP gained in the assigned skill.
 - Item production uses exact XP gains as a proxy. A single gain in the assigned skill exactly equal to the recipe's XP per item counts as one item. Ignore multiples and other amounts. Another action in the same skill that awards exactly the same XP can advance the job.
 - Before expanding the catalogue, describe a few representative jobs. For each, record what unlocks the activity and which event or state counts as progress.
@@ -169,7 +169,13 @@ The objective supplies the progress unit, such as kills, XP, training time, item
 
 ## Session recovery
 
-Persist the accepted assignment and its progress per account, with JSON as the proposed format. Restore it when that account logs in so the player resumes the same job and target. Reuse the existing account persistence infrastructure where appropriate. The current persistence path saves achievement diary snapshots. The session record still needs a design for checkpoint timing, progress baselines, and timer recovery.
+Save one accepted assignment per RuneLite account and game-mode pair in a versioned JSON file at `sessions/<profile>.json` under the RuneLite plugin data directory, normally `.runelite/plugin-data/gielinor-sessions/`. The record includes the description, exact target and completion parameters, acceptance time, status, progress, elapsed time, and last observed counter when available. Existing `<safe display name>_data.json` files in the plugin data directory contain achievement diary completion. Quest and combat achievement snapshots come from live client state. Production stores read and write through RuneLite's `Filepath` utility and use injected Gson to parse and write JSON trees with explicit field validation. The JUnit `TemporaryFolder` fixture isolates test files from player data.
+
+Checkpoint acceptance, completion, logout, world hops, and plugin shutdown. While a task is active, checkpoint every 15 seconds on a game tick. The session store queues immutable snapshots and loads in order on RuneLite's shared single-thread background executor. Load callbacks return to the client thread. An unreadable or invalid session prevents accepting a replacement for that login. Ignore a load callback if its activation has already ended.
+
+Accrue elapsed time with a monotonic clock in the active session. Suspend on logout, disconnect, and world hops. Ordinary region loading preserves the session. On resume, use the saved elapsed time and reseed observations from the current character before crediting counter gains. An XP gain while offline does not advance the resumed task. Exact-XP production uses the recipe award stored with the accepted task.
+
+Live wiring in this slice covers elapsed time, skill XP and exact-XP production, and diary completion observed when the diary page opens. Boss and minigame counters still need their verified client events. Spendable reward balances require a way to attribute gains and rebase after spending. The future panel must discard offers when their account or world becomes invalid.
 
 Keep recommendation logic independent of RuneLite widgets and events. With a fixed player snapshot and a seeded random source, tests can verify eligibility, difficulty filtering, and duplicate handling without launching the client. Keep reading live game state at the plugin boundary and reuse the existing account persistence for diary completion.
 
@@ -184,5 +190,4 @@ See the [starter task catalogue](task-catalogue.md) for proposed boss, minigame,
 ## Open decisions
 
 - Decide which objectives can accept an estimated signal and which need direct evidence or manual confirmation.
-- Decide how logout, world changes, and character switches affect elapsed time and progress checkpoints.
 - Defer weighting, repeats, and reroll rules until the task definitions and progress rules are in place.

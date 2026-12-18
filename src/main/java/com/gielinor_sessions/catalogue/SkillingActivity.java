@@ -80,7 +80,8 @@ public enum SkillingActivity
 	private static ObjectiveDefinition recipe(SkillingRecipe recipe, IntFunction<String> describe)
 	{
 		return new ObjectiveDefinition(recipe.getId(), ObjectiveType.ITEM_PRODUCTION,
-		    new CompletionSignal(CompletionSignal.Type.EXACT_SKILL_XP_GAIN, recipe.getId()),
+		    new CompletionSignal(CompletionSignal.Type.EXACT_SKILL_XP_GAIN, recipe.getId(),
+		        recipe.getSkill().name(), recipe.getExactXp()),
 		    List.of(new AD_SKILL_REQUIREMENT(recipe.getSkill(), recipe.getRequiredLevel())),
 		    Bands.ITEM_COUNT, describe);
 	}

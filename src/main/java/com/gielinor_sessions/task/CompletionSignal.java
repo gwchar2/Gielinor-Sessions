@@ -1,8 +1,10 @@
 package com.gielinor_sessions.task;
 
+import lombok.AllArgsConstructor;
 import lombok.Value;
 
 @Value
+@AllArgsConstructor
 public class CompletionSignal
 {
 	public enum Type
@@ -23,4 +25,11 @@ public class CompletionSignal
 
 	Type type;
 	String targetId;
+	String skillId;
+	Integer exactXp;
+
+	public CompletionSignal(Type type, String targetId)
+	{
+		this(type, targetId, null, null);
+	}
 }
