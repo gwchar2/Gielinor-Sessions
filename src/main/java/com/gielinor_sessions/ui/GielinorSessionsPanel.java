@@ -34,6 +34,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 	private final Map<AssignmentTier, JCheckBox> tiers = new EnumMap<>(AssignmentTier.class);
 	private final JButton roll = new JButton("Roll task");
 	private final JButton accept = new JButton("Accept");
+	private final JButton cancel = new JButton("Cancel task");
 	private final JTextArea description = wrappedText();
 	private final JTextArea notice = wrappedText();
 	private final JLabel tierLabel = new JLabel();
@@ -42,7 +43,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 	private TaskPanelView shown = TaskPanelView.of(null, null, false, "Log in to roll a task.");
 
 	public GielinorSessionsPanel(Consumer<TaskFilters> rollAction, LongConsumer acceptAction,
-	    Runnable invalidateOffer)
+	    Runnable invalidateOffer, Consumer<TaskPanelView.CancelIntent> cancelAction)
 	{
 		setLayout(new BorderLayout());
 		JPanel content = new JPanel();
@@ -65,6 +66,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 		actions.add(roll);
 		actions.add(accept);
 		content.add(actions);
+		content.add(cancel);
 		content.add(Box.createVerticalStrut(12));
 
 		content.add(tierLabel);
@@ -94,6 +96,14 @@ public final class GielinorSessionsPanel extends PluginPanel
 				acceptAction.accept(offerId);
 			}
 		});
+		cancel.addActionListener(event -> {
+			TaskPanelView.CancelIntent intent = shown.getCancelIntent();
+			if (intent != null)
+			{
+				setBusy();
+				cancelAction.accept(intent);
+			}
+		});
 		diaries.addActionListener(event -> filtersChanged(invalidateOffer));
 		skilling.addActionListener(event -> filtersChanged(invalidateOffer));
 		tiers.values().forEach(box -> box.addActionListener(event -> filtersChanged(invalidateOffer)));
@@ -108,8 +118,11 @@ public final class GielinorSessionsPanel extends PluginPanel
 		tierLabel.setText(view.getTier());
 		progress.setText(view.getProgress());
 		elapsed.setText(view.getElapsed());
+		elapsed.setVisible(!view.getElapsed().isEmpty());
 		roll.setEnabled(view.isCanRoll());
 		accept.setEnabled(view.getOfferId() != 0);
+		cancel.setEnabled(view.getCancelIntent() != null);
+		cancel.setVisible(view.getCancelIntent() != null);
 	}
 
 	private static void setText(JTextArea field, String value)
@@ -131,6 +144,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 	{
 		roll.setEnabled(false);
 		accept.setEnabled(false);
+		cancel.setEnabled(false);
 	}
 
 	private TaskFilters filters()

@@ -49,7 +49,7 @@ public class TaskPanelViewTest
 	}
 
 	@Test
-	public void capsTimedProgressAtTheTargetWithoutHidingElapsedTime()
+	public void capsTimedProgressAtTheTargetAndOmitsRedundantElapsedRow()
 	{
 		RolledTask task = new RolledTask(TaskType.SKILLING, "skilling.crafting", "Crafting",
 		    AssignmentTier.EASY, "train", ObjectiveType.ELAPSED_TIME, "Train for 2 minutes", 2,
@@ -58,8 +58,24 @@ public class TaskPanelViewTest
 		    10, 121_300, null), null, true, "Task complete.");
 
 		assertEquals("Progress: 02:00 / 02:00", view.getProgress());
-		assertEquals("Elapsed Time: 02:01", view.getElapsed());
+		assertEquals("", view.getElapsed());
 		assertTrue(view.isCanRoll());
+	}
+
+	@Test
+	public void exposesCancelOnlyWithTheMatchingPanelContext()
+	{
+		TaskOffer.Context context = new TaskOffer.Context("account-a", 301, 2);
+		TaskPanelView.CancelIntent intent = new TaskPanelView.CancelIntent(context, 5);
+		TaskPanelView view = TaskPanelView.of(new TaskSession(xpTask(), TaskSession.Status.ACTIVE,
+		    24, 10, 800, 70), null, false, "Task in progress.", intent);
+
+		assertEquals(5, view.getCancelIntent().getSessionInstance());
+		assertTrue(intent.matches(context));
+		assertFalse(intent.matches(new TaskOffer.Context("account-b", 301, 2)));
+		assertFalse(intent.matches(new TaskOffer.Context("account-a", 302, 2)));
+		assertFalse(intent.matches(new TaskOffer.Context("account-a", 301, 3)));
+		assertFalse(intent.matches(null));
 	}
 
 	private static RolledTask xpTask()

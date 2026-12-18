@@ -497,6 +497,14 @@ public class GielinorSessionsPlugin extends Plugin
 		}
 	}
 
+	private void cancelFromPanel(TaskPanelView.CancelIntent intent)
+	{
+		if (intent.matches(offerContext()) && activateTaskProfile())
+		{
+			taskSessions.cancel(intent.getSessionInstance());
+		}
+	}
+
 	private boolean canOfferTask()
 	{
 		return taskSessions.availability() == TaskSessionService.Availability.READY
@@ -561,9 +569,11 @@ public class GielinorSessionsPlugin extends Plugin
 					String notice = active ? "Task in progress."
 					    : !offerNotice.isEmpty() ? offerNotice
 					    : offer != null ? "Accept this task or roll again."
-					    : session != null ? "Task complete. Roll for another."
+					    : session != null ? inactiveTaskNotice(session)
 					    : "Choose task types and tiers, then roll.";
-					view = TaskPanelView.of(session, active ? null : offer, !active, notice);
+					TaskPanelView.CancelIntent cancellation = active
+					    ? new TaskPanelView.CancelIntent(context, taskSessions.activeInstance()) : null;
+					view = TaskPanelView.of(session, active ? null : offer, !active, notice, cancellation);
 					break;
 				default:
 					view = TaskPanelView.of(null, null, false, "Waiting for your character.");
@@ -583,12 +593,19 @@ public class GielinorSessionsPlugin extends Plugin
 		}
 	}
 
+	private static String inactiveTaskNotice(TaskSession session)
+	{
+		return session.getStatus() == TaskSession.Status.CANCELLED
+		    ? "Task canceled. Roll for another." : "Task complete. Roll for another.";
+	}
+
 	private final class PanelBinding
 	{
 		private final GielinorSessionsPanel view = new GielinorSessionsPanel(
 		    filters -> submit(() -> rollForPanel(filters)),
 		    offerId -> submit(() -> acceptFromPanel(offerId)),
-		    () -> submit(GielinorSessionsPlugin.this::invalidateOffer));
+		    () -> submit(GielinorSessionsPlugin.this::invalidateOffer),
+		    intent -> submit(() -> cancelFromPanel(intent)));
 		private final NavigationButton navigation = NavigationButton.builder()
 		    .id("gielinor-sessions").tooltip("Gielinor Sessions").icon(GielinorSessionsPanel.icon()).panel(view).build();
 		private volatile long submittedCommandVersion;

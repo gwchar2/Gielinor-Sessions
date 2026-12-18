@@ -11,7 +11,8 @@ public class TaskSession
 	public enum Status
 	{
 		ACTIVE,
-		COMPLETE
+		COMPLETE,
+		CANCELLED
 	}
 
 	RolledTask task;

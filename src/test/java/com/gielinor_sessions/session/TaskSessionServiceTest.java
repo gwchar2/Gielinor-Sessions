@@ -166,6 +166,65 @@ public class TaskSessionServiceTest
 		assertEquals(2, store.writes);
 	}
 
+	@Test
+	public void cancelPersistsProgressAndElapsedAndCanBeReplacedAfterReload()
+	{
+		activate(STANDARD);
+		assertTrue(service.accept(skillXp(100), 100));
+		long cancelledInstance = service.activeInstance();
+		service.observeSkillXp("CRAFTING", 130);
+		advance(12);
+
+		assertTrue(service.cancel(cancelledInstance));
+		TaskSession cancelled = store.sessions.get(STANDARD);
+		assertEquals(TaskSession.Status.CANCELLED, cancelled.getStatus());
+		assertEquals(30, cancelled.getProgress());
+		assertEquals(12_000, cancelled.getElapsedMillis());
+		assertEquals(0, service.activeInstance());
+		assertFalse(service.cancel(cancelledInstance));
+
+		service.observeSkillXp("CRAFTING", 500);
+		advance(30);
+		service.tick();
+		service.suspend();
+		activate(STANDARD);
+		TaskSession restored = service.current().orElseThrow();
+		assertEquals(TaskSession.Status.CANCELLED, restored.getStatus());
+		assertEquals(cancelled.getProgress(), restored.getProgress());
+		assertEquals(cancelled.getElapsedMillis(), restored.getElapsedMillis());
+		assertTrue(service.accept(skillXp(30), 500));
+		assertFalse(service.cancel(cancelledInstance));
+		assertEquals(TaskSession.Status.ACTIVE, service.current().orElseThrow().getStatus());
+	}
+
+	@Test
+	public void oldCancelIntentCannotCancelSameAssignmentAfterReactivation()
+	{
+		activate(STANDARD);
+		assertTrue(service.accept(skillXp(100), 100));
+		long oldInstance = service.activeInstance();
+		service.suspend();
+		activate(STANDARD);
+
+		assertFalse(service.cancel(oldInstance));
+		assertTrue(service.cancel(service.activeInstance()));
+	}
+
+	@Test
+	public void cancellationCannotOverrideTimedCompletionAlreadyReached()
+	{
+		RolledTask timed = task(1, ObjectiveType.ELAPSED_TIME,
+		    new CompletionSignal(CompletionSignal.Type.ELAPSED_TIME, "CRAFTING"));
+		activate(STANDARD);
+		assertTrue(service.accept(timed, null));
+		long instance = service.activeInstance();
+		advance(60);
+
+		assertFalse(service.cancel(instance));
+		assertEquals(TaskSession.Status.COMPLETE, store.sessions.get(STANDARD).getStatus());
+		assertEquals(1, service.current().orElseThrow().getProgress());
+	}
+
 	private void activate(String profile)
 	{
 		service.start();
