@@ -1,5 +1,6 @@
 package com.gielinor_sessions.persistence;
 
+import com.gielinor_sessions.resources.achievement_diaries.AD_LUMBRIDGE_TASK;
 import com.gielinor_sessions.session.TaskSession;
 import com.gielinor_sessions.task.AssignmentTier;
 import com.gielinor_sessions.task.CompletionSignal;
@@ -8,6 +9,7 @@ import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskType;
 import com.google.gson.JsonObject;
 import java.io.IOException;
+import java.util.Map;
 import net.runelite.client.util.Filepath;
 import net.runelite.http.api.RuneLiteAPI;
 import org.junit.Rule;
@@ -36,7 +38,13 @@ public class JsonTaskSessionStoreTest
 		Filepath standard = root.joinSegment("sessions").joinSegment(PROFILE + ".json");
 		Filepath beta = root.joinSegment("sessions").joinSegment("beta-123.json");
 		Filepath diary = root.joinSegment("example_data.json");
-		FilepathAccess.writeContents(diary, "legacy diary data");
+		String legacyDiary = "{\"schemaVersion\":1,\"accountName\":\"example\",\"achievementDiaries\":"
+		    + "{\"AD_LUMBRIDGE_TASK.COMPLETE_DRAYNOR_AGILITY\":true}}";
+		FilepathAccess.writeContents(diary, legacyDiary);
+		JsonFileRepository diaryRepository = new JsonFileRepository(RuneLiteAPI.GSON);
+		diaryRepository.setDirectory(root);
+		assertEquals(Map.of(AD_LUMBRIDGE_TASK.COMPLETE_DRAYNOR_AGILITY, true),
+		    diaryRepository.load("example").getStatuses());
 
 		assertNull(store.read(standard, PROFILE));
 		TaskSession accepted = new TaskSession(task, TaskSession.Status.ACTIVE, 0, 1_000, 0, 7000);
@@ -45,7 +53,7 @@ public class JsonTaskSessionStoreTest
 		store.write(standard, PROFILE, checkpoint);
 		assertEquals(checkpoint, store.read(standard, PROFILE));
 		assertNull(store.read(beta, "beta-123"));
-		assertEquals("legacy diary data", FilepathAccess.readContents(diary));
+		assertEquals(legacyDiary, FilepathAccess.readContents(diary));
 	}
 
 	@Test
