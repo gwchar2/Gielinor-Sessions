@@ -1,13 +1,22 @@
 # Boss catalogue proof of concept
 
-`BossActivity` supplies four kill-count definitions to the shared roller. Each definition requires a members world. Vorkath also requires verified completion of Dragon Slayer II. The numbers are provisional task caps and can be adjusted after gameplay testing.
+`BossActivity` supplies four kill-count definitions to the shared roller. Each definition requires a members world. Vorkath also requires verified completion of Dragon Slayer II.
 
-| Encounter | Stable ID | Easy | Medium | Hard | Elite |
-| --- | --- | --- | --- | --- | --- |
-| [Scurrius](https://oldschool.runescape.wiki/w/Scurrius) | `boss.scurrius` | 1–5 | 6–12 | 13–24 | 25–40 |
-| [Giant Mole](https://oldschool.runescape.wiki/w/Giant_Mole) | `boss.giant-mole` | 1–4 | 5–10 | 11–20 | 21–32 |
-| [Sarachnis](https://oldschool.runescape.wiki/w/Sarachnis) | `boss.sarachnis` | | 1–5 | 6–12 | 13–20 |
-| [Vorkath](https://oldschool.runescape.wiki/w/Vorkath/Strategies) | `boss.vorkath` | | | 1–6 | 7–12 |
+| Encounter | Stable ID | Base tier |
+| --- | --- | --- |
+| [Scurrius](https://oldschool.runescape.wiki/w/Scurrius) | `boss.scurrius` | Easy |
+| [Giant Mole](https://oldschool.runescape.wiki/w/Giant_Mole) | `boss.giant-mole` | Easy |
+| [Sarachnis](https://oldschool.runescape.wiki/w/Sarachnis) | `boss.sarachnis` | Medium |
+| [Vorkath](https://oldschool.runescape.wiki/w/Vorkath/Strategies) | `boss.vorkath` | Hard |
+
+All bosses share these provisional kill-count bands. The roller skips disabled tiers and tiers below the selected boss's base tier. Scurrius and Vorkath both use 13–24 for a Hard task.
+
+| Assignment tier | Kills |
+| --- | --- |
+| Easy | 1–5 |
+| Medium | 6–12 |
+| Hard | 13–24 |
+| Elite | 25–40 |
 
 Use the active character's login state and the current world's membership flag at roll time. Refresh these on login, world hop, and account change. To offer Vorkath after a quest is completed in the same session, refresh the state from the RuneLite quest API at the client boundary. An unknown quest state leaves Vorkath out of the roll. The Mole's spade and a way through Sarachnis's webs are supplies the player can bring. Combat levels and equipment recommendations are outside eligibility.
 

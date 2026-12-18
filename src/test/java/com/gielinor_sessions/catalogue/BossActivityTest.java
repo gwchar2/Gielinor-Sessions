@@ -4,6 +4,7 @@ import com.gielinor_sessions.player_state_domain.PlayerState;
 import com.gielinor_sessions.task.ActivityDefinition;
 import com.gielinor_sessions.task.AssignmentTier;
 import com.gielinor_sessions.task.CompletionSignal;
+import com.gielinor_sessions.task.ObjectiveDefinition.AmountRange;
 import com.gielinor_sessions.task.ObjectiveType;
 import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskFilters;
@@ -61,7 +62,28 @@ public class BossActivityTest
 		RolledTask task = roll(BossActivity.VORKATH, player, true, AssignmentTier.ELITE)
 		    .getTask().orElseThrow();
 		assertEquals(AssignmentTier.ELITE, task.getAssignmentTier());
-		assertTrue(task.getAmount() >= 7 && task.getAmount() <= 12);
+		assertTrue(task.getAmount() >= 25 && task.getAmount() <= 40);
+	}
+
+	@Test
+	public void sharesOneHardKillBandAcrossBosses()
+	{
+		for (ActivityDefinition entry : BossActivity.entries())
+		{
+			AmountRange hard = entry.getObjectives().get(0).getTierRanges().get(AssignmentTier.HARD);
+			assertEquals(12, hard.getLowerExclusive());
+			assertEquals(24, hard.getUpperInclusive());
+		}
+	}
+
+	@Test
+	public void neverOffersVorkathBelowItsBaseTier()
+	{
+		PlayerState player = new PlayerState();
+		player.getCompletedQuestSet().add(Quest.DRAGON_SLAYER_II);
+
+		assertEquals(EmptyReason.NO_MATCHING_FILTERS,
+		    roll(BossActivity.VORKATH, player, true, AssignmentTier.MEDIUM).getEmptyReason().orElseThrow());
 	}
 
 	@Test
