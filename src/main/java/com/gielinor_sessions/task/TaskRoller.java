@@ -1,10 +1,12 @@
 package com.gielinor_sessions.task;
 
 import com.gielinor_sessions.player_state_domain.PlayerState;
+import com.gielinor_sessions.task.ObjectiveDefinition.AmountRange;
 import com.gielinor_sessions.task.requirement.Requirement;
 import com.gielinor_sessions.task.requirement.Requirement.Status;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -75,25 +77,22 @@ public final class TaskRoller
 				continue;
 			}
 
-			Map<AssignmentTier, List<ObjectiveDefinition>> objectives = new EnumMap<>(AssignmentTier.class);
+			List<EligibleObjective> objectives = new ArrayList<>();
 			Status activityStatus = combine(check(activity.getRequirements(), playerState), availability.apply(activity));
 			for (ObjectiveDefinition objective : activity.getObjectives())
 			{
-				for (AssignmentTier tier : AssignmentTier.values())
+				Map<AssignmentTier, AmountRange> bands = eligibleBands(activity, objective, filters);
+				if (bands.isEmpty())
 				{
-					if (tier.compareTo(activity.getBaseTier()) < 0
-					    || !filters.allows(activity.getType(), tier, objective) || !objective.supports(tier))
-					{
-						continue;
-					}
-					matchedFilters = true;
-					Status status = combine(activityStatus, check(objective.getRequirements(), playerState));
-					if (status == Status.MET)
-					{
-						objectives.computeIfAbsent(tier, key -> new ArrayList<>()).add(objective);
-					}
-					unverified |= status == Status.UNKNOWN;
+					continue;
 				}
+				matchedFilters = true;
+				Status status = combine(activityStatus, check(objective.getRequirements(), playerState));
+				if (status == Status.MET)
+				{
+					objectives.add(new EligibleObjective(objective, bands));
+				}
+				unverified |= status == Status.UNKNOWN;
 			}
 			if (!objectives.isEmpty())
 			{
@@ -113,14 +112,52 @@ public final class TaskRoller
 
 		TaskType type = choose(new ArrayList<>(byType.keySet()));
 		EligibleActivity choice = choose(byType.get(type));
-		AssignmentTier tier = choose(new ArrayList<>(choice.objectives.keySet()));
-		ObjectiveDefinition objective = choose(choice.objectives.get(tier));
-		int amount = objective.rollAmount(tier, random);
+		EligibleObjective selected = choose(choice.objectives);
+		ObjectiveDefinition objective = selected.definition;
+		int size = selected.bands.values().stream().mapToInt(AmountRange::size).sum();
+		int offset = size == 1 ? 0 : random.nextInt(size);
+		Iterator<Map.Entry<AssignmentTier, AmountRange>> bands = selected.bands.entrySet().iterator();
+		Map.Entry<AssignmentTier, AmountRange> band = bands.next();
+		while (offset >= band.getValue().size())
+		{
+			offset -= band.getValue().size();
+			band = bands.next();
+		}
+		AssignmentTier tier = band.getKey();
+		int amount = band.getValue().amountAt(offset);
 		RolledTask task = new RolledTask(type, choice.activity.getId(), choice.activity.getName(), tier,
 		    objective.getId(), objective.getType(), objective.describe(amount), amount, objective.getCompletionSignal());
 		log.debug("Rolled activity {} at tier {} with objective {} and target {}",
 		    task.getActivityId(), tier, task.getObjectiveId(), amount);
 		return new Result(task, null);
+	}
+
+	private static Map<AssignmentTier, AmountRange> eligibleBands(ActivityDefinition activity,
+	    ObjectiveDefinition objective, TaskFilters filters)
+	{
+		Map<AssignmentTier, AmountRange> bands = new EnumMap<>(AssignmentTier.class);
+		int previousUpper = 0;
+		for (AssignmentTier tier : AssignmentTier.values())
+		{
+			AmountRange range = objective.getTierRanges().get(tier);
+			if (tier.compareTo(activity.getBaseTier()) < 0 || range == null)
+			{
+				continue;
+			}
+			if (!range.isUsable() || range.getLowerExclusive() < previousUpper)
+			{
+				log.debug("Ignoring invalid or out-of-order amount band for {} objective {} tier {}: ({}, {}], previous upper {}",
+				    activity.getId(), objective.getId(), tier, range.getLowerExclusive(), range.getUpperInclusive(),
+				    previousUpper);
+				continue;
+			}
+			previousUpper = range.getUpperInclusive();
+			if (filters.allows(activity.getType(), tier, objective))
+			{
+				bands.put(tier, range);
+			}
+		}
+		return bands;
 	}
 
 	private <T> T choose(List<T> options)
@@ -154,12 +191,24 @@ public final class TaskRoller
 	private static final class EligibleActivity
 	{
 		private final ActivityDefinition activity;
-		private final Map<AssignmentTier, List<ObjectiveDefinition>> objectives;
+		private final List<EligibleObjective> objectives;
 
-		private EligibleActivity(ActivityDefinition activity, Map<AssignmentTier, List<ObjectiveDefinition>> objectives)
+		private EligibleActivity(ActivityDefinition activity, List<EligibleObjective> objectives)
 		{
 			this.activity = activity;
 			this.objectives = objectives;
+		}
+	}
+
+	private static final class EligibleObjective
+	{
+		private final ObjectiveDefinition definition;
+		private final Map<AssignmentTier, AmountRange> bands;
+
+		private EligibleObjective(ObjectiveDefinition definition, Map<AssignmentTier, AmountRange> bands)
+		{
+			this.definition = definition;
+			this.bands = bands;
 		}
 	}
 }

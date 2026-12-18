@@ -1,6 +1,6 @@
 # Starter task catalogue
 
-These are proposed plugin pools for bosses, minigames, and skilling. Before enabling an entry, confirm its unlocks, completion signal, and any limits on generated amounts. The activity or mode appears once at its base tier. A repeatable objective can support higher assignment tiers with larger maximum targets. Each supported tier rolls from the same positive minimum.
+These are proposed plugin pools for bosses, minigames, and skilling. Before enabling an entry, confirm its unlocks, completion signal, and any limits on generated amounts. The activity or mode appears once at its base tier. A repeatable objective can support higher assignment tiers with larger targets. Each tier defines an exclusive lower bound and an inclusive upper bound. A method with a minimum target of five uses a lower bound of at least four.
 
 ## Catalogue structure
 
@@ -41,7 +41,7 @@ Set the base tier by the mode and what one completion takes. A longer assignment
 
 ## Skilling
 
-Roll the skill first. Within that skill, roll a feasible assignment tier, then an objective and any method it requires. A method or recipe can have its own base tier and unlock requirements. The skill is the named activity for player preferences.
+Roll the skill first. Within that skill, roll an eligible objective and any method it requires. The rolled amount determines the assignment tier within that objective's enabled bands. A method or recipe can have its own base tier and unlock requirements. The skill is the named activity for player preferences.
 
 | Skill | Timed or XP objective | Specific output objective |
 | --- | --- | --- |

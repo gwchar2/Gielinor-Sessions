@@ -3,7 +3,6 @@ package com.gielinor_sessions.task;
 import com.gielinor_sessions.task.requirement.Requirement;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.function.IntFunction;
 import lombok.Getter;
 
@@ -14,37 +13,18 @@ public final class ObjectiveDefinition
 	private final ObjectiveType type;
 	private final CompletionSignal completionSignal;
 	private final List<Requirement> requirements;
-	private final int minimumAmount;
-	private final Map<AssignmentTier, Integer> tierCaps;
+	private final Map<AssignmentTier, AmountRange> tierRanges;
 	private final IntFunction<String> describe;
 
 	public ObjectiveDefinition(String id, ObjectiveType type, CompletionSignal completionSignal,
-	    List<Requirement> requirements, int minimumAmount, Map<AssignmentTier, Integer> tierCaps,
+	    List<Requirement> requirements, Map<AssignmentTier, AmountRange> tierRanges,
 	    IntFunction<String> describe)
 	{
 		this.id = id;
 		this.type = type;
 		this.completionSignal = completionSignal;
 		this.requirements = List.copyOf(requirements);
-		if (minimumAmount < 1)
-		{
-			throw new IllegalArgumentException("Expected a positive minimum objective amount");
-		}
-		this.minimumAmount = minimumAmount;
-		this.tierCaps = Map.copyOf(tierCaps);
-		int previousCap = minimumAmount;
-		for (AssignmentTier tier : AssignmentTier.values())
-		{
-			Integer cap = this.tierCaps.get(tier);
-			if (cap != null)
-			{
-				if (cap < previousCap)
-				{
-					throw new IllegalArgumentException("An objective tier cap must meet the minimum and not decrease");
-				}
-				previousCap = cap;
-			}
-		}
+		this.tierRanges = Map.copyOf(tierRanges);
 		this.describe = describe;
 	}
 
@@ -53,14 +33,31 @@ public final class ObjectiveDefinition
 		return describe.apply(amount);
 	}
 
-	boolean supports(AssignmentTier tier)
+	@Getter
+	public static final class AmountRange
 	{
-		return tierCaps.containsKey(tier);
-	}
+		private final int lowerExclusive;
+		private final int upperInclusive;
 
-	int rollAmount(AssignmentTier tier, Random random)
-	{
-		int cap = tierCaps.get(tier);
-		return cap == minimumAmount ? minimumAmount : minimumAmount + random.nextInt(cap - minimumAmount + 1);
+		public AmountRange(int lowerExclusive, int upperInclusive)
+		{
+			this.lowerExclusive = lowerExclusive;
+			this.upperInclusive = upperInclusive;
+		}
+
+		boolean isUsable()
+		{
+			return lowerExclusive >= 0 && upperInclusive > lowerExclusive;
+		}
+
+		int size()
+		{
+			return upperInclusive - lowerExclusive;
+		}
+
+		int amountAt(int offset)
+		{
+			return lowerExclusive + 1 + offset;
+		}
 	}
 }

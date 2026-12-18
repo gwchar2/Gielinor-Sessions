@@ -47,10 +47,10 @@ public class DiaryActivityCatalogueTest
 	{
 		PlayerState player = new PlayerState();
 		player.getLevels().put(Skill.AGILITY, 10);
-		TaskFilters easy = new TaskFilters(Set.of(TaskType.ACHIEVEMENT_DIARY), Set.of(AssignmentTier.EASY),
-		    Set.of(), Map.of());
+		TaskFilters easyAndMedium = new TaskFilters(Set.of(TaskType.ACHIEVEMENT_DIARY),
+		    Set.of(AssignmentTier.EASY, AssignmentTier.MEDIUM), Set.of(), Map.of());
 		TaskRoller roller = new TaskRoller(new Random(12));
-		RolledTask task = roller.roll(DiaryActivityCatalogue.entries(), player, easy,
+		RolledTask task = roller.roll(DiaryActivityCatalogue.entries(), player, easyAndMedium,
 		    item -> DiaryActivityCatalogue.availability(item, true, Map.of(DRAYNOR, false),
 		        group -> false)).getTask().orElseThrow();
 
@@ -62,9 +62,16 @@ public class DiaryActivityCatalogueTest
 		    task.getCompletionSignal().getTargetId());
 		assertEquals(DRAYNOR.getDescription(), task.getDescription());
 
+		TaskFilters mediumOnly = new TaskFilters(Set.of(TaskType.ACHIEVEMENT_DIARY),
+		    Set.of(AssignmentTier.MEDIUM), Set.of(), Map.of());
+		List<ActivityDefinition> draynorOnly = List.of(DiaryActivityCatalogue.entries().get(0));
+		assertEquals(EmptyReason.NO_MATCHING_FILTERS, roller.roll(draynorOnly, player, mediumOnly,
+		    item -> DiaryActivityCatalogue.availability(item, true,
+		        Map.of(DRAYNOR, false), group -> false)).getEmptyReason().orElseThrow());
+
 		player.getLevels().put(Skill.AGILITY, 9);
 		assertEquals(EmptyReason.NO_ELIGIBLE_TASKS,
-		    roller.roll(List.of(DiaryActivityCatalogue.entries().get(0)), player, easy,
+		    roller.roll(draynorOnly, player, easyAndMedium,
 		        item -> DiaryActivityCatalogue.availability(item, true,
 		            Map.of(DRAYNOR, false), group -> false)).getEmptyReason().orElseThrow());
 	}
