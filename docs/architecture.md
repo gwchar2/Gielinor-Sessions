@@ -175,7 +175,15 @@ Checkpoint acceptance, completion, logout, world hops, and plugin shutdown. Whil
 
 Accrue elapsed time with a monotonic clock in the active session. Suspend on logout, disconnect, and world hops. Ordinary region loading preserves the session. On resume, use the saved elapsed time and reseed observations from the current character before crediting counter gains. An XP gain while offline does not advance the resumed task. Exact-XP production uses the recipe award stored with the accepted task.
 
-Live wiring in this slice covers elapsed time, skill XP and exact-XP production, and diary completion observed when the diary page opens. Boss and minigame counters still need their verified client events. Spendable reward balances require a way to attribute gains and rebase after spending. The future panel must discard offers when their account or world becomes invalid.
+Live wiring in this slice covers elapsed time, skill XP and exact-XP production, and diary completion observed when the diary page opens. Boss and minigame counters still need their verified client events. Spendable reward balances require a way to attribute gains and rebase after spending.
+
+## First playable panel
+
+The native RuneLite sidebar offers achievement diaries and skilling. Use the task type and tier controls to narrow the pool. For diary tasks, open the Lumbridge & Draynor diary before rolling or accepting so the plugin can verify current evidence. Skilling goals fit the remaining skill XP. XP gain targets are capped at the available XP, and exact-XP production targets are capped at the number of full gains remaining. Timed objectives continue to roll at the XP cap.
+
+Accepting an offer rechecks its exact target and eligibility against current game state. Offers expire on account or world changes and filter edits. An active task keeps the Roll and Accept actions unavailable until completion. Roll and Accept run on the client thread. The panel updates on the Swing event-dispatch thread when its displayed progress or status changes, and stale callbacks cannot update a replacement panel.
+
+To verify in game, launch the RuneLite development client with `./gradlew run`, enable Gielinor Sessions, and open its sidebar icon. In a members world, enable only Achievement diaries and Easy, open the Lumbridge & Draynor diary, roll and accept a verified incomplete task, then open the diary after completing it to refresh progress. Enable only Skilling and Easy to try a repeatable task. Accept it and advance its counter, log out, then log back into the same character and verify that the assignment and progress resume without including offline time. Switching characters should restore only that character's session.
 
 Keep recommendation logic independent of RuneLite widgets and events. With a fixed player snapshot and a seeded random source, tests can verify eligibility, difficulty filtering, and duplicate handling without launching the client. Keep reading live game state at the plugin boundary and reuse the existing account persistence for diary completion.
 

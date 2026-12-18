@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
@@ -134,6 +135,29 @@ public class SkillingActivityTest
 			observedTiers.add(task.getAssignmentTier());
 		}
 		assertEquals(EnumSet.of(AssignmentTier.EASY, AssignmentTier.HARD), observedTiers);
+	}
+
+	@Test
+	public void xpHeadroomClipsXpAndRecipeRangesAndPreservesTimedGoals()
+	{
+		ActivityDefinition limited = SkillingActivity.entries(true,
+		    skill -> Experience.MAX_SKILL_XP - 372).get(0);
+		Map<ObjectiveType, Map<AssignmentTier, AmountRange>> bands = limited.getObjectives().stream()
+		    .collect(Collectors.toMap(objective -> objective.getType(), objective -> objective.getTierRanges()));
+		assertEquals(Set.of(AssignmentTier.EASY), bands.get(ObjectiveType.EXPERIENCE_GAIN).keySet());
+		assertEquals(372, bands.get(ObjectiveType.EXPERIENCE_GAIN).get(AssignmentTier.EASY).getUpperInclusive());
+		assertEquals(2, bands.get(ObjectiveType.ITEM_PRODUCTION).get(AssignmentTier.EASY).getUpperInclusive());
+		assertBands(limited, ObjectiveType.ELAPSED_TIME, 15, 30, 60, 120);
+
+		for (int unusable : new int[]{-1, Experience.MAX_SKILL_XP})
+		{
+			ActivityDefinition noXp = SkillingActivity.entries(true, skill -> unusable).get(0);
+			Map<ObjectiveType, Map<AssignmentTier, AmountRange>> cappedBands = noXp.getObjectives().stream()
+			    .collect(Collectors.toMap(objective -> objective.getType(), objective -> objective.getTierRanges()));
+			assertTrue(cappedBands.get(ObjectiveType.EXPERIENCE_GAIN).isEmpty());
+			assertTrue(cappedBands.get(ObjectiveType.ITEM_PRODUCTION).isEmpty());
+			assertBands(noXp, ObjectiveType.ELAPSED_TIME, 15, 30, 60, 120);
+		}
 	}
 
 	private static TaskRoller.Result rollCrafting(PlayerState state, boolean members, ObjectiveType type)

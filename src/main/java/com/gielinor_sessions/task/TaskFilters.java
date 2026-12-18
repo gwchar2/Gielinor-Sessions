@@ -25,9 +25,14 @@ public final class TaskFilters
 		enabledObjectives.forEach((type, formats) -> this.enabledObjectives.put(type, Set.copyOf(formats)));
 	}
 
+	public boolean enables(TaskType type)
+	{
+		return enabledTypes.contains(type);
+	}
+
 	boolean allows(ActivityDefinition activity)
 	{
-		return enabledTypes.contains(activity.getType()) && !excludedActivities.contains(activity.getId());
+		return enables(activity.getType()) && !excludedActivities.contains(activity.getId());
 	}
 
 	boolean allows(TaskType type, AssignmentTier tier, ObjectiveDefinition objective)
