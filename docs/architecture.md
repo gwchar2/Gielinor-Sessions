@@ -35,6 +35,7 @@ com/gielinor_sessions/
 │   ├── BossActivity.java              enum of boss encounters
 │   ├── MinigameActivity.java          enum of minigame modes
 │   ├── SkillingActivity.java          enum of skills with method and recipe objectives
+│   ├── QuestActivity.java             enum of supported quests and their prerequisites
 │   ├── DiaryActivityCatalogue.java    adapts existing AD_TASK entries
 │   └── CombatActivityCatalogue.java   adapts existing CB_TASK entries
 ├── session/
@@ -49,7 +50,13 @@ com/gielinor_sessions/
     └── GielinorSessionsPanel.java      roll, accept and show progress
 ```
 
-Add a quest catalogue when quest prerequisites are available and a clue catalogue when their progress signals are ready. Place roller and session tests under the matching packages in `src/test/java`.
+Add `QuestActivity` when the first quest prerequisites are verified and a clue catalogue when its progress signals are ready. Place roller and session tests under the matching packages in `src/test/java`.
+
+### Quest integration
+
+`QuestActivity` supplies the same `ActivityDefinition` as the other catalogues. Each entry identifies a RuneLite quest and declares its plugin tier, skill and quest prerequisites, and any other required unlocks. Its fixed objective is to finish that specific quest, including one already in progress. The roller checks the prerequisites against `PlayerState` and excludes completed quests.
+
+`PlayerStateService` already snapshots quest status and points at login. Its recovered `refreshQuest` method still needs a reliable live update hook in `GielinorSessionsPlugin`. The session service completes a quest assignment when the accepted quest reaches `FINISHED`. Quest key and progress are stored in the same accepted-session format as other task types.
 
 ## Interfaces and composition
 
