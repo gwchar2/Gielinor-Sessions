@@ -57,9 +57,9 @@ public enum BossActivity
 	private static final class KillCountBands
 	{
 		private static final Map<AssignmentTier, AmountRange> BY_TIER = Map.of(
-		    AssignmentTier.EASY, new AmountRange(0, 5),
-		    AssignmentTier.MEDIUM, new AmountRange(5, 12),
-		    AssignmentTier.HARD, new AmountRange(12, 24),
-		    AssignmentTier.ELITE, new AmountRange(24, 40));
+		    AssignmentTier.EASY, new AmountRange(0, 15),
+		    AssignmentTier.MEDIUM, new AmountRange(15, 36),
+		    AssignmentTier.HARD, new AmountRange(36, 72),
+		    AssignmentTier.ELITE, new AmountRange(72, 120));
 	}
 }

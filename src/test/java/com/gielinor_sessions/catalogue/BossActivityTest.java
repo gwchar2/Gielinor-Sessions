@@ -35,7 +35,7 @@ public class BossActivityTest
 		assertEquals(ObjectiveType.KILL_COUNT, task.getObjectiveType());
 		assertEquals(new CompletionSignal(CompletionSignal.Type.BOSS_KILL_COUNT, "boss.scurrius"),
 		    task.getCompletionSignal());
-		assertTrue(task.getAmount() >= 1 && task.getAmount() <= 5);
+		assertTrue(task.getAmount() >= 1 && task.getAmount() <= 15);
 	}
 
 	@Test
@@ -62,17 +62,23 @@ public class BossActivityTest
 		RolledTask task = roll(BossActivity.VORKATH, player, true, AssignmentTier.ELITE)
 		    .getTask().orElseThrow();
 		assertEquals(AssignmentTier.ELITE, task.getAssignmentTier());
-		assertTrue(task.getAmount() >= 25 && task.getAmount() <= 40);
+		assertTrue(task.getAmount() >= 73 && task.getAmount() <= 120);
 	}
 
 	@Test
-	public void sharesOneHardKillBandAcrossBosses()
+	public void sharesTheSameKillBandsAcrossBosses()
 	{
 		for (ActivityDefinition entry : BossActivity.entries())
 		{
-			AmountRange hard = entry.getObjectives().get(0).getTierRanges().get(AssignmentTier.HARD);
-			assertEquals(12, hard.getLowerExclusive());
-			assertEquals(24, hard.getUpperInclusive());
+			Map<AssignmentTier, AmountRange> bands = entry.getObjectives().get(0).getTierRanges();
+			assertEquals(0, bands.get(AssignmentTier.EASY).getLowerExclusive());
+			assertEquals(15, bands.get(AssignmentTier.EASY).getUpperInclusive());
+			assertEquals(15, bands.get(AssignmentTier.MEDIUM).getLowerExclusive());
+			assertEquals(36, bands.get(AssignmentTier.MEDIUM).getUpperInclusive());
+			assertEquals(36, bands.get(AssignmentTier.HARD).getLowerExclusive());
+			assertEquals(72, bands.get(AssignmentTier.HARD).getUpperInclusive());
+			assertEquals(72, bands.get(AssignmentTier.ELITE).getLowerExclusive());
+			assertEquals(120, bands.get(AssignmentTier.ELITE).getUpperInclusive());
 		}
 	}
 

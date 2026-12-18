@@ -9,14 +9,14 @@
 | [Sarachnis](https://oldschool.runescape.wiki/w/Sarachnis) | `boss.sarachnis` | Medium |
 | [Vorkath](https://oldschool.runescape.wiki/w/Vorkath/Strategies) | `boss.vorkath` | Hard |
 
-All bosses share these provisional kill-count bands. The roller skips disabled tiers and tiers below the selected boss's base tier. Scurrius and Vorkath both use 13–24 for a Hard task.
+All bosses share these provisional kill-count bands. The roller skips disabled tiers and tiers below the selected boss's base tier. Scurrius and Vorkath both use 37–72 for a Hard task.
 
 | Assignment tier | Kills |
 | --- | --- |
-| Easy | 1–5 |
-| Medium | 6–12 |
-| Hard | 13–24 |
-| Elite | 25–40 |
+| Easy | 1–15 |
+| Medium | 16–36 |
+| Hard | 37–72 |
+| Elite | 73–120 |
 
 Use the active character's login state and the current world's membership flag at roll time. Refresh these on login, world hop, and account change. To offer Vorkath after a quest is completed in the same session, refresh the state from the RuneLite quest API at the client boundary. An unknown quest state leaves Vorkath out of the roll. The Mole's spade and a way through Sarachnis's webs are supplies the player can bring. Combat levels and equipment recommendations are outside eligibility.
 
