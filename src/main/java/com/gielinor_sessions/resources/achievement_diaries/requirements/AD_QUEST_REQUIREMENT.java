@@ -25,19 +25,20 @@ public final class AD_QUEST_REQUIREMENT implements AD_REQUIREMENT
 	}
 
 	@Override
-	public boolean isSatisfied(PlayerState playerState)
+	public Status evaluate(PlayerState playerState)
 	{
-		switch (requiredState)
+		if (requiredState != QuestState.IN_PROGRESS && requiredState != QuestState.FINISHED)
 		{
-			case IN_PROGRESS:
-				return playerState.getInProgressQuestSet().contains(quest)
-				    || playerState.getCompletedQuestSet().contains(quest);
-
-			case FINISHED:
-				return playerState.getCompletedQuestSet().contains(quest);
-
-			default:
-				return false;
+			return Status.UNMET;
 		}
+		if (playerState.getCompletedQuestSet().contains(quest))
+		{
+			return Status.MET;
+		}
+		if (playerState.getInProgressQuestSet().contains(quest))
+		{
+			return requiredState == QuestState.IN_PROGRESS ? Status.MET : Status.UNMET;
+		}
+		return playerState.getNotStartedQuestSet().contains(quest) ? Status.UNMET : Status.UNKNOWN;
 	}
 }

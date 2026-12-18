@@ -32,7 +32,7 @@ public class PlayerStateService
 	public void init()
 	{
 		playerState = new PlayerState();
-		snapshotLevels();
+		refreshSkillSnapshot();
 		snapshotQuests();
 		diaryService.populateIncompleteTasks(playerState);
 	}
@@ -52,7 +52,7 @@ public class PlayerStateService
 		return diaryService.isCombatCompletionVarp(varpId);
 	}
 
-	private void snapshotLevels()
+	public void refreshSkillSnapshot()
 	{
 		playerState.getLevels().clear();
 		playerState.getExperience().clear();
