@@ -46,7 +46,7 @@ The roll produces a task type, activity, assignment tier, objective, and amount.
 
 ## Player opt-outs
 
-A later release will let players disable entire task types, individual activities within a type, and specific objectives within an activity. Use stable catalogue IDs for these preferences so a change in display text or a new target amount does not reset them. Disabling Quests excludes all quests. Disabling Nex under Boss Kills excludes all Nex objectives and quantities. A player can also disable a specific objective, such as crafting green d'hide bodies, while keeping other Crafting objectives.
+A later release will let players disable entire task types or named activities within a type, such as a specific quest, boss, or skill. Use stable catalogue IDs for these preferences. Disabling Quests excludes all quests. Disabling Nex under Boss Kills excludes every Nex assignment. Disabling Crafting under Skilling excludes its timed, XP, and production objectives, including green d'hide bodies. Objective formats, recipes, and rolled amounts follow the setting for their parent activity.
 
 Apply these preferences when building the eligible pool, before rolling. A disabled parent excludes all of its entries. Players can disable every type or every entry. If their preferences leave no options, show that no tasks match the enabled settings. Opt-outs apply to future rolls. An accepted task remains available to resume.
 
