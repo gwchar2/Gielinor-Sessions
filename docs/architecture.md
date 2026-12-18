@@ -31,7 +31,7 @@ Store each activity once, at its lowest applicable plugin tier. The assignment t
 
 For example, Scurrius starts in the Easy boss catalogue. A large kill target can qualify as Elite if it fits the estimated duration and quantity cap. A quest with a fixed completion condition uses the tier assigned to that quest.
 
-Achievement diary tasks and combat achievements inherit their base tier from the game and use a fixed objective of completing the named task once. The roll still checks prerequisites and completion status. Diary tiers match the four plugin tiers. Combat achievements also have Master and Grandmaster tiers. How to expose those two tiers in the plugin's four-tier selector remains open.
+Achievement diary tasks and combat achievements use their in-game tier to determine their plugin tier. The objective is to complete the named task once, and the roll checks prerequisites and completion status. Diary tiers map directly to the four plugin tiers. Easy, Medium, and Hard combat achievements also map directly. Elite, Master, and Grandmaster combat achievements all enter the Elite assignment pool.
 
 The current draft targets for assignments scaled by duration are Easy up to 20 minutes, Medium over 20 through 45 minutes, Hard over 45 through 90 minutes, and Elite over 90 through 180 minutes. Challenge-based jobs can meet a higher tier in less time. These bands are starting points for catalogue calibration.
 
