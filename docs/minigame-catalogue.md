@@ -17,7 +17,7 @@ All minigames use the same tier bands for a given measurement. These are startin
 
 | Measurement | Easy | Medium | Hard | Elite |
 | --- | --- | --- | --- | --- |
-| Rounds | 1–3 | 4–6 | 7–12 | 13–20 |
+| Rounds | 1–6 | 7–12 | 13–24 | 25–40 |
 | Points | 1–20 | 21–60 | 61–120 | 121–200 |
 
 Guardians of the Rift and Tithe Farm have a Medium base tier, so the roller excludes Easy for those activities. Disabled tiers leave gaps in the sampled targets, including when the player enables Easy and Hard together.

@@ -90,10 +90,10 @@ public class MinigameActivityTest
 		    MinigameActivity.GUARDIANS_OF_THE_RIFT))
 		{
 			Map<AssignmentTier, AmountRange> bands = game.getDefinition().getObjectives().get(0).getTierRanges();
-			assertBand(bands.get(AssignmentTier.EASY), 0, 3);
-			assertBand(bands.get(AssignmentTier.MEDIUM), 3, 6);
-			assertBand(bands.get(AssignmentTier.HARD), 6, 12);
-			assertBand(bands.get(AssignmentTier.ELITE), 12, 20);
+			assertBand(bands.get(AssignmentTier.EASY), 0, 6);
+			assertBand(bands.get(AssignmentTier.MEDIUM), 6, 12);
+			assertBand(bands.get(AssignmentTier.HARD), 12, 24);
+			assertBand(bands.get(AssignmentTier.ELITE), 24, 40);
 		}
 	}
 

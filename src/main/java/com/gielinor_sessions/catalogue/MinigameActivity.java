@@ -69,10 +69,10 @@ public enum MinigameActivity
 	private enum Measurement
 	{
 		ROUNDS("rounds", ObjectiveType.ROUND_COUNT, CompletionSignal.Type.MINIGAME_ROUND_COUNT, Map.of(
-		    AssignmentTier.EASY, new AmountRange(0, 3),
-		    AssignmentTier.MEDIUM, new AmountRange(3, 6),
-		    AssignmentTier.HARD, new AmountRange(6, 12),
-		    AssignmentTier.ELITE, new AmountRange(12, 20))),
+		    AssignmentTier.EASY, new AmountRange(0, 6),
+		    AssignmentTier.MEDIUM, new AmountRange(6, 12),
+		    AssignmentTier.HARD, new AmountRange(12, 24),
+		    AssignmentTier.ELITE, new AmountRange(24, 40))),
 		POINTS("points", ObjectiveType.POINTS_EARNED, CompletionSignal.Type.MINIGAME_POINTS_GAIN, Map.of(
 		    AssignmentTier.EASY, new AmountRange(0, 20),
 		    AssignmentTier.MEDIUM, new AmountRange(20, 60),
