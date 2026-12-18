@@ -19,7 +19,7 @@ Use the current diary requirement interface and its player-state checks as the s
 | Hard | Vorkath, Zulrah, Cerberus |
 | Elite | Nex, Corrupted Gauntlet |
 
-Start with qualifying kills or clears. Barrows and Corrupted Gauntlet would count an encounter clear. Add timed objectives where we can tell when the player is doing the encounter. For each encounter, record the actual quest and area unlocks, skill gates such as Slayer or Sailing, and any required Slayer assignment. Suggested combat levels and stats are excluded from boss eligibility. Set kill or clear caps per encounter.
+Start with qualifying kills or clears. Barrows and Corrupted Gauntlet would count an encounter clear. Add timed objectives where we can tell when the player is doing the encounter. For each encounter, record the actual quest and area unlocks, skill gates such as Slayer or Sailing, and any required Slayer assignment. Suggested combat levels and stats are excluded from boss eligibility. Use the [shared kill-count bands](boss-catalogue.md) for all bosses. An encounter's base tier determines the lowest band it can roll.
 
 [OSRS boss reference](https://oldschool.runescape.wiki/w/Bosses)
 
