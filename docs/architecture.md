@@ -42,12 +42,20 @@ The current draft targets for assignments scaled by duration are Easy up to 20 m
 
 For example, a Smithing roll could yield a time target, an XP target, or a count of a specific product. Each objective has its own units and viable range. A quantity-based objective with no valid amount at the selected tier is excluded before rolling. Enabled tiers govern the offered assignment. Lower base tiers widen the eligible activity pool when they can meet those assignments.
 
-## Eligibility and completion
+The roll produces a task type, activity, assignment tier, objective, and amount. The remaining design work is to define the readiness rules and completion signal for each objective.
+
+## Activity requirements and completion signals
 
 - Check both activity access and objective requirements. An encounter can require Slayer or Sailing levels, a quest or area unlock, membership, or a compatible Slayer assignment when applicable. A production objective checks the named recipe's skill and unlock requirements even when the character can train that skill through other methods.
 - Omit completed one-time objectives. Evaluate repeatable objectives against progress earned after the player accepts the job.
 - Treat a known missing requirement and an unreadable requirement as separate cases. While a mandatory requirement is unverified, leave the job out of the automatic roll. If the pool is empty, explain whether the filters or missing progress data prevented a result.
-- Define how to observe progress for each supported objective. A time-based training job needs a rule for what counts as active time. A recipe job needs evidence that the player produced the items. Expose automatic tracking only where the plugin can observe the relevant progress reliably.
+- Timed objectives use elapsed time. The remaining timer decision is whether elapsed time includes periods when the player is logged out or the session is paused.
+- For item production, XP per item is a candidate signal. XP alone can estimate a count, since other methods in the same skill can also award XP. Decide which jobs can use an estimate and which need a production-specific signal or manual confirmation.
+- Before expanding the catalogue, describe a few representative jobs. For each, record what unlocks the activity, what must be true to start that specific job, what event or state counts as progress, and what can make that signal ambiguous.
+
+## Session recovery
+
+Persist the accepted assignment and its progress per account, with JSON as the proposed format. Restore it when that account logs in so the player resumes the same job and target. Reuse the existing account persistence infrastructure where appropriate. The current persistence path saves achievement diary snapshots. The session record still needs a design for checkpoint timing, progress baselines, and timer recovery.
 
 Keep recommendation logic independent of RuneLite widgets and events. With a fixed player snapshot and a seeded random source, tests can verify eligibility, difficulty filtering, and duplicate handling without launching the client. Keep reading live game state at the plugin boundary and reuse the existing account persistence for diary completion.
 
@@ -59,7 +67,7 @@ Expand the same flow to skilling, quests, combat achievements, minigames, clue s
 
 ## Open decisions
 
-- Decide how a job starts, pauses, and resumes. Set rules for logging out, changing worlds, switching characters, and counting active time.
-- Decide when materials, current inventory, gear, and temporary access matter for eligibility. Permanent unlocks and the ability to start immediately are different questions.
-- Decide which objectives support manual completion when automatic tracking is unavailable.
-- Decide how many options a roll offers, how to weight eligible choices, and how to handle repeats and rerolls.
+- Decide when materials, current inventory, gear, and temporary access affect whether an unlocked job can be offered or started.
+- Decide which objectives can accept an estimated signal and which need direct evidence or manual confirmation.
+- Decide how logout, world changes, and character switches affect elapsed time and progress checkpoints.
+- Defer weighting, repeats, and reroll rules until the task definitions and progress rules are in place.
