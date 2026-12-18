@@ -2,6 +2,14 @@
 
 These are proposed plugin pools for bosses, minigames, and skilling. Before enabling an entry, confirm its unlocks, completion signal, and any limits on generated amounts. The activity or mode appears once at its base tier. A repeatable objective can reach a higher assignment tier through a larger target when its limits allow.
 
+## Catalogue structure
+
+For the proof of concept, define boss encounters, minigame modes, and skills in Java enums, following the existing diary catalogue. Each entry supplies a stable ID, display name, task type, base tier, explicit requirement list, and supported objective definitions. Store the IDs as explicit values so enum names and display names can evolve. The roller reads the same entry and objective fields for every catalogue.
+
+Each objective defines its completion format, signal, and any amount limits. It can also add requirements for a particular mode, recipe, or method. A combination can enter the pool only when the character meets all requirements from both the activity and the objective. An empty list means the entry has no applicable gate. An entry whose gates have not been verified remains outside the runnable pool.
+
+Use the current diary requirement interface and its player-state checks as the starting point for a shared contract. Keep the existing diary catalogue compatible while adding requirement kinds as entries need them. Persist accepted assignments and progress as JSON using the stable catalogue IDs. The catalogue itself lives in Java for the proof of concept.
+
 ## Boss kills
 
 | Proposed base tier | Encounters |
@@ -11,7 +19,7 @@ These are proposed plugin pools for bosses, minigames, and skilling. Before enab
 | Hard | Vorkath, Zulrah, Cerberus |
 | Elite | Nex, Corrupted Gauntlet |
 
-Start with qualifying kills or clears. Barrows and Corrupted Gauntlet would count an encounter clear. Add timed objectives where we can tell when the player is doing the encounter. Check quest and area unlocks, skill requirements, and access conditions such as an applicable Slayer assignment. Set kill or clear caps per encounter.
+Start with qualifying kills or clears. Barrows and Corrupted Gauntlet would count an encounter clear. Add timed objectives where we can tell when the player is doing the encounter. For each encounter, record the actual quest and area unlocks, skill gates such as Slayer or Sailing, and any required Slayer assignment. Suggested combat levels and stats are excluded from boss eligibility. Set kill or clear caps per encounter.
 
 [OSRS boss reference](https://oldschool.runescape.wiki/w/Bosses)
 
@@ -27,7 +35,7 @@ Start with qualifying kills or clears. Barrows and Corrupted Gauntlet would coun
 | Hard | Barbarian Assault | Complete wave 10 |
 | Hard | Hallowed Sepulchre, floor 5 | Clear the named floor |
 
-Set the base tier by the mode and what one completion takes. A longer assignment can fill the Elite pool if its estimated duration and quantity fit. Check access separately. Keep modes under the same named minigame preference.
+Set the base tier by the mode and what one completion takes. A longer assignment can fill the Elite pool if its estimated duration and quantity fit. List the enforced requirements for each minigame mode. These can include skill levels, quest unlocks, and a combat level where the game enforces one for entry. Keep modes under the same named minigame preference.
 
 [OSRS minigame reference](https://oldschool.runescape.wiki/w/Minigames)
 
@@ -44,4 +52,4 @@ Roll the skill first. Within that skill, roll a feasible assignment tier, then a
 | Woodcutting | Train Woodcutting or gain Woodcutting XP | Add a log count when the signal is reliable |
 | Agility | Train Agility or gain Agility XP | Complete laps at a named course when lap tracking is available |
 
-For a method whose base tier and cap allow all four tiers, draft timed targets are 15, 30, 60, and 120 minutes. Derive XP and item targets from the method's expected rate and cap. Validate the recipe unlock and exact XP signal for any production objective before adding it to the roll.
+For a method whose base tier and cap allow all four tiers, draft timed targets are 15, 30, 60, and 120 minutes. Derive XP and item targets from the method's expected rate and cap. Validate the level and unlock requirements for a specific recipe or activity, such as a named Agility course. Material, component, and inventory checks are outside eligibility. A production objective also needs its exact XP signal verified before it can enter the roll.
