@@ -17,8 +17,13 @@ public final class AD_SKILL_REQUIREMENT implements AD_REQUIREMENT
 	}
 
 	@Override
-	public boolean isSatisfied(PlayerState playerState)
+	public Status evaluate(PlayerState playerState)
 	{
-		return playerState.getLevels().getOrDefault(skill, 1) >= level;
+		Integer skillLevel = playerState.getLevels().get(skill);
+		if (skillLevel == null || skillLevel < 1)
+		{
+			return Status.UNKNOWN;
+		}
+		return skillLevel >= level ? Status.MET : Status.UNMET;
 	}
 }

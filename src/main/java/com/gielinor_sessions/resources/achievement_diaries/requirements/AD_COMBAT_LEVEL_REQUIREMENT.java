@@ -14,8 +14,13 @@ public final class AD_COMBAT_LEVEL_REQUIREMENT implements AD_REQUIREMENT
 	}
 
 	@Override
-	public boolean isSatisfied(PlayerState playerState)
+	public Status evaluate(PlayerState playerState)
 	{
-		return playerState.getCombatLevel() >= level;
+		Integer combatLevel = playerState.getCombatLevel();
+		if (combatLevel == null)
+		{
+			return Status.UNKNOWN;
+		}
+		return combatLevel >= level ? Status.MET : Status.UNMET;
 	}
 }

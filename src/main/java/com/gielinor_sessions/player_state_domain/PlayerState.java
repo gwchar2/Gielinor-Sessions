@@ -17,10 +17,10 @@ import com.gielinor_sessions.resources.combat_achievements.CB_TASK;
 public class PlayerState
 {
 	private Client client;
-	private int combatLevel;
+	private Integer combatLevel;
 	private Map<Skill, Integer> levels = new HashMap<>();
 	private Map<Skill, Integer> experience = new HashMap<>();
-	private int questPoints;
+	private Integer questPoints;
 	private Set<Quest> completedQuestSet = new HashSet<>();
 	private Set<Quest> notStartedQuestSet = new HashSet<>();
 	private Set<Quest> inProgressQuestSet = new HashSet<>();

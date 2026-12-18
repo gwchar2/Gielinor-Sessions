@@ -149,11 +149,14 @@ public final class DiaryService
 		playerState.getIncompleteCombatAchievements().remove(task);
 	}
 
+	public Map<AD_TASK, Boolean> observeAchievementDiaries()
+	{
+		return parser.parse(client.getWidget(AD_WIDGET_IDS.TITLE), client.getWidget(AD_WIDGET_IDS.TEXT));
+	}
+
 	public void updateAchievementDiaries(PlayerState playerState)
 	{
-		Map<AD_TASK, Boolean> observed = parser.parse(
-		    client.getWidget(AD_WIDGET_IDS.TITLE),
-		    client.getWidget(AD_WIDGET_IDS.TEXT));
+		Map<AD_TASK, Boolean> observed = observeAchievementDiaries();
 
 		for (Map.Entry<AD_TASK, Boolean> entry : observed.entrySet())
 		{
@@ -171,7 +174,7 @@ public final class DiaryService
 		}
 		if (!observed.isEmpty())
 		{
-			log.info("[DIARY] Observed {} statuses; {} total stored",
+			log.debug("[DIARY] Observed {} statuses; {} total stored",
 			    observed.size(), playerState.getAchievementDiaryStatus().size());
 		}
 	}

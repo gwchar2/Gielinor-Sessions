@@ -19,16 +19,18 @@ public final class AD_OR_REQUIREMENT implements AD_REQUIREMENT
 	}
 
 	@Override
-	public boolean isSatisfied(PlayerState playerState)
+	public Status evaluate(PlayerState playerState)
 	{
+		boolean unknown = false;
 		for (AD_REQUIREMENT requirement : requirements)
 		{
-			if (requirement.isSatisfied(playerState))
+			Status status = requirement.evaluate(playerState);
+			if (status == Status.MET)
 			{
-				return true;
+				return Status.MET;
 			}
+			unknown |= status == Status.UNKNOWN;
 		}
-
-		return false;
+		return unknown ? Status.UNKNOWN : Status.UNMET;
 	}
 }

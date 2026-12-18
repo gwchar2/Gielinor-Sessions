@@ -14,8 +14,13 @@ public final class AD_QUEST_POINT_REQUIREMENT implements AD_REQUIREMENT
 	}
 
 	@Override
-	public boolean isSatisfied(PlayerState playerState)
+	public Status evaluate(PlayerState playerState)
 	{
-		return playerState.getQuestPoints() >= points;
+		Integer questPoints = playerState.getQuestPoints();
+		if (questPoints == null)
+		{
+			return Status.UNKNOWN;
+		}
+		return questPoints >= points ? Status.MET : Status.UNMET;
 	}
 }

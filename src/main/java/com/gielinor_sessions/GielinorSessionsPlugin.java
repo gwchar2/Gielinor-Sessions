@@ -1,19 +1,26 @@
 package com.gielinor_sessions;
 
+import com.gielinor_sessions.catalogue.DiaryActivityCatalogue;
 import com.gielinor_sessions.persistence.DiarySnapshot;
 import com.gielinor_sessions.persistence.PersistenceCoordinator;
 import com.gielinor_sessions.player_state_domain.PlayerStateService;
 import com.gielinor_sessions.player_state_domain.PlayerStatePersistenceSupport;
+import com.gielinor_sessions.resources.DiaryService;
 import com.gielinor_sessions.resources.achievement_diaries.AD_TASK;
 import com.gielinor_sessions.resources.achievement_diaries.widgets.AD_WIDGET_IDS;
+import com.gielinor_sessions.task.TaskFilters;
+import com.gielinor_sessions.task.TaskRoller;
 import com.google.inject.Provides;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Player;
+import net.runelite.api.WorldType;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
@@ -36,6 +43,10 @@ public class GielinorSessionsPlugin extends Plugin
 	private PlayerStateService playerService;
 	@Inject
 	private PersistenceCoordinator persistence;
+	@Inject
+	private DiaryService diaryService;
+
+	private final TaskRoller taskRoller = new TaskRoller(new Random());
 
 	private boolean initializePlayerState;
 	private boolean playerStateInitialized;
@@ -154,6 +165,31 @@ public class GielinorSessionsPlugin extends Plugin
 				}
 			}
 		});
+	}
+
+	/**
+	 * Rolls from current client-thread observations. An absent diary page or unrecognized
+	 * task remains unverified, even if a previous session cached an incomplete result.
+	 */
+	public TaskRoller.Result rollTask(TaskFilters filters)
+	{
+		if (!client.isClientThread())
+		{
+			throw new IllegalStateException("Tasks must be rolled on the client thread");
+		}
+		Player player = client.getLocalPlayer();
+		if (!playerStateInitialized || initializePlayerState || client.getGameState() != GameState.LOGGED_IN
+		    || player == null || !activeAccountName.equals(player.getName()))
+		{
+			return TaskRoller.Result.empty(TaskRoller.EmptyReason.PLAYER_STATE_UNAVAILABLE);
+		}
+
+		playerService.refreshSkillSnapshot();
+		Map<AD_TASK, Boolean> observed = diaryService.observeAchievementDiaries();
+		boolean membersWorld = client.getWorldType().contains(WorldType.MEMBERS);
+		return taskRoller.roll(DiaryActivityCatalogue.entries(), playerService.getPlayerState(), filters,
+		    activity -> DiaryActivityCatalogue.availability(activity, membersWorld, observed,
+		        diaryService::isGroupCompleted));
 	}
 
 	@Subscribe

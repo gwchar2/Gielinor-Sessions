@@ -1,6 +1,6 @@
 # Starter task catalogue
 
-These are proposed plugin pools for bosses, minigames, and skilling. Before enabling an entry, confirm its unlocks, completion signal, and any limits on generated amounts. The activity or mode appears once at its base tier. A repeatable objective can reach a higher assignment tier through a larger target when its limits allow.
+These are proposed plugin pools for bosses, minigames, and skilling. Before enabling an entry, confirm its unlocks, completion signal, and any limits on generated amounts. The activity or mode appears once at its base tier. A repeatable objective can support higher assignment tiers with larger targets. Each tier defines an exclusive lower bound and an inclusive upper bound. A method with a minimum target of five uses a lower bound of at least four.
 
 ## Catalogue structure
 
@@ -41,7 +41,7 @@ Set the base tier by the mode and what one completion takes. A longer assignment
 
 ## Skilling
 
-Roll the skill first. Within that skill, roll a feasible assignment tier, then an objective and any method it requires. A method or recipe can have its own base tier and unlock requirements. The skill is the named activity for player preferences.
+Roll the skill first. Within that skill, roll an eligible objective and any method it requires. The rolled amount determines the assignment tier within that objective's enabled bands. A method or recipe can have its own base tier and unlock requirements. The skill is the named activity for player preferences.
 
 | Skill | Timed or XP objective | Specific output objective |
 | --- | --- | --- |
@@ -52,4 +52,4 @@ Roll the skill first. Within that skill, roll a feasible assignment tier, then a
 | Woodcutting | Train Woodcutting or gain Woodcutting XP | Add a log count when the signal is reliable |
 | Agility | Train Agility or gain Agility XP | Complete laps at a named course when lap tracking is available |
 
-For a method whose base tier and cap allow all four tiers, draft timed targets are 15, 30, 60, and 120 minutes. Derive XP and item targets from the method's expected rate and cap. Validate the level and unlock requirements for a specific recipe or activity, such as a named Agility course. Material, component, and inventory checks are outside eligibility. A production objective also needs its exact XP signal verified before it can enter the roll.
+For a method whose base tier and cap allow all four tiers, draft timed caps are 15, 30, 60, and 120 minutes. Derive XP and item targets from the method's expected rate and cap. Validate the level and unlock requirements for a specific recipe or activity, such as a named Agility course. Material, component, and inventory checks are outside eligibility. A production objective also needs its exact XP signal verified before it can enter the roll.
