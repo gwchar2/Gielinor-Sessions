@@ -6,9 +6,10 @@ import com.gielinor_sessions.task.CompletionSignal;
 import com.gielinor_sessions.task.ObjectiveType;
 import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskType;
-import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import java.io.IOException;
 import net.runelite.client.util.Filepath;
+import net.runelite.http.api.RuneLiteAPI;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -20,7 +21,7 @@ import static org.junit.Assert.fail;
 public class JsonTaskSessionStoreTest
 {
 	private static final String PROFILE = "standard-123";
-	private final JsonTaskSessionStore store = new JsonTaskSessionStore(new Gson(), null, null);
+	private final JsonTaskSessionStore store = new JsonTaskSessionStore(RuneLiteAPI.GSON, null, null);
 	private final RolledTask task = new RolledTask(TaskType.SKILLING, "skilling.crafting", "Crafting",
 	    AssignmentTier.ELITE, "recipe.example", ObjectiveType.ITEM_PRODUCTION, "Craft 550 items", 550,
 	    new CompletionSignal(CompletionSignal.Type.EXACT_SKILL_XP_GAIN, "recipe.example", "CRAFTING", 186));
@@ -69,19 +70,29 @@ public class JsonTaskSessionStoreTest
 	{
 		TaskSession session = new TaskSession(task, TaskSession.Status.ACTIVE, 37, 1_000, 500, null);
 		String encoded = store.encode(PROFILE, session);
-		assertEquals(session, JsonTaskSessionStore.decode(encoded, PROFILE));
+		assertEquals(session, store.decode(encoded, PROFILE));
 		assertBad(encoded, "beta-123");
-		assertBad(encoded.replace("\"schemaVersion\":1", "\"schemaVersion\":2"), PROFILE);
-		assertBad(encoded.replace("\"progress\":37", "\"progress\":\"37\""), PROFILE);
-		assertBad(encoded.replace("\"progress\":37", "\"progress\":551"), PROFILE);
-		assertBad(encoded.replace("\"exactXp\":186", "\"exactXp\":0"), PROFILE);
+
+		JsonObject root = RuneLiteAPI.GSON.fromJson(encoded, JsonObject.class);
+		root.addProperty("schemaVersion", 2);
+		assertBad(RuneLiteAPI.GSON.toJson(root), PROFILE);
+		root.addProperty("schemaVersion", 1);
+
+		root.addProperty("progress", "37");
+		assertBad(RuneLiteAPI.GSON.toJson(root), PROFILE);
+		root.addProperty("progress", 551);
+		assertBad(RuneLiteAPI.GSON.toJson(root), PROFILE);
+		root.addProperty("progress", 37);
+
+		root.getAsJsonObject("task").getAsJsonObject("completionSignal").addProperty("exactXp", 0);
+		assertBad(RuneLiteAPI.GSON.toJson(root), PROFILE);
 	}
 
-	private static void assertBad(String data, String profile)
+	private void assertBad(String data, String profile)
 	{
 		try
 		{
-			JsonTaskSessionStore.decode(data, profile);
+			store.decode(data, profile);
 			fail("Expected invalid session data to be rejected");
 		}
 		catch (IOException expected)

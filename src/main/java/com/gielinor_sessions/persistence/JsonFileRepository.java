@@ -4,7 +4,6 @@ import com.gielinor_sessions.resources.achievement_diaries.*;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.StandardCopyOption;
@@ -112,7 +111,7 @@ public final class JsonFileRepository
 	{
 		try
 		{
-			JsonObject root = new JsonParser().parse(FilepathAccess.readContents(file)).getAsJsonObject();
+			JsonObject root = gson.fromJson(FilepathAccess.readContents(file), JsonObject.class);
 			if (!root.has("schemaVersion") || root.get("schemaVersion").getAsInt() != SCHEMA_VERSION)
 			{
 				throw new IOException("Unsupported player data schema version");

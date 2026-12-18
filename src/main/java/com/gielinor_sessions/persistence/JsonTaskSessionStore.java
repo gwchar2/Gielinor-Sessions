@@ -10,7 +10,6 @@ import com.gielinor_sessions.task.TaskType;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.NoSuchFileException;
@@ -181,11 +180,11 @@ public final class JsonTaskSessionStore implements TaskSessionStore
 		return gson.toJson(root);
 	}
 
-	static TaskSession decode(String data, String profile) throws IOException
+	TaskSession decode(String data, String profile) throws IOException
 	{
 		try
 		{
-			JsonObject root = new JsonParser().parse(data).getAsJsonObject();
+			JsonObject root = gson.fromJson(data, JsonObject.class);
 			if (integer(root, "schemaVersion") != SCHEMA_VERSION)
 			{
 				throw new IOException("Unsupported task session schema version");
