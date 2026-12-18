@@ -17,7 +17,7 @@ A task type identifies what the player will do. An objective defines what the pl
 |---|---|
 | Quest | Finish the named quest, including one already in progress. |
 | Minigame | Play for a measured duration, finish rounds, win rounds, or earn points. Each activity defines which results count. |
-| Boss kill | Gain a number of kills for the named boss and mode. |
+| Boss kill | Gain a number of kills for the named boss and mode, or spend a measured duration on the encounter where a timed objective is supported. |
 | Skilling | Train for a measured duration, gain XP in a named skill, or produce a quantity of a named item. A job can name a method. |
 | Achievement diary | Finish the named diary task. |
 | Combat task | Finish the named combat achievement. |
@@ -46,9 +46,11 @@ The roll produces a task type, activity, assignment tier, objective, and amount.
 
 ## Player opt-outs
 
-A later release will let players disable entire task types or named activities within a type, such as a specific quest, boss, or skill. Use stable catalogue IDs for these preferences. Disabling Quests excludes all quests. Disabling Nex under Boss Kills excludes every Nex assignment. Disabling Crafting under Skilling excludes its timed, XP, and production objectives, including green d'hide bodies. Objective formats, recipes, and rolled amounts follow the setting for their parent activity.
+A later release will let players disable entire task types, named activities within a type, and objective formats within a type. Use stable catalogue IDs for activity preferences. Disabling Quests excludes all quests. Disabling Nex under Boss Kills excludes every Nex assignment. Disabling Crafting under Skilling excludes its timed, XP, and production objectives, including green d'hide bodies.
 
-Apply these preferences when building the eligible pool, before rolling. A disabled parent excludes all of its entries. Players can disable every type or every entry. If their preferences leave no options, show that no tasks match the enabled settings. Opt-outs apply to future rolls. An accepted task remains available to resume.
+Objective formats describe what the player sees as the completion target. A player can disable kill-count objectives under Boss Kills and keep timed encounters eligible. Under Skilling, time, XP, and item quantity can be toggled independently. Quests currently have a single fixed completion format. If more formats are defined later, the same setting can apply there. Each format applies across the activities in its type. Specific recipes and rolled quantities follow the activity and objective-format settings.
+
+Apply these preferences when building the eligible pool, before rolling. A job must pass the task type, activity, and objective-format filters. A disabled parent excludes all of its entries. Players can disable every type or every entry. If their preferences leave no options, show that no tasks match the enabled settings. Opt-outs apply to future rolls. An accepted task remains available to resume.
 
 ## Activity requirements and completion signals
 
