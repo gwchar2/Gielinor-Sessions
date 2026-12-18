@@ -47,10 +47,12 @@ The roll produces a task type, activity, assignment tier, objective, and amount.
 ## Activity requirements and completion signals
 
 - Check both activity access and objective requirements. An encounter can require Slayer or Sailing levels, a quest or area unlock, membership, or a compatible Slayer assignment when applicable. A production objective checks the named recipe's skill and unlock requirements even when the character can train that skill through other methods.
+- Reuse the existing diary requirement model as the starting point for shared requirements. `AD_REQUIREMENT` currently evaluates a `PlayerState`, with checks for skill levels, quests, quest points, combat level, and alternatives. Add new requirement kinds and player-state fields as specific catalogue entries need them. Keep requirements for unlocking a specific activity separate from the progress signal that finishes it.
 - Omit completed one-time objectives. Evaluate repeatable objectives against progress earned after the player accepts the job.
 - Treat a known missing requirement and an unreadable requirement as separate cases. While a mandatory requirement is unverified, leave the job out of the automatic roll. If the pool is empty, explain whether the filters or missing progress data prevented a result.
 - Timed objectives use elapsed time. The remaining timer decision is whether elapsed time includes periods when the player is logged out or the session is paused.
-- For item production, XP per item is a candidate signal. XP alone can estimate a count, since other methods in the same skill can also award XP. Decide which jobs can use an estimate and which need a production-specific signal or manual confirmation.
+- A quest objective finishes when the assigned quest reaches its completed state. A boss kill objective advances by the change in the assigned boss's qualifying kill count. A skill XP objective counts XP gained in the assigned skill.
+- Item production uses matching XP gains as a proxy. A gain matching the assigned recipe's XP per item in the assigned skill counts as one item. Accept that another action in the same skill can award the same amount and advance the job. Handling XP gains that combine multiple actions remains open.
 - Before expanding the catalogue, describe a few representative jobs. For each, record what unlocks the activity, what must be true to start that specific job, what event or state counts as progress, and what can make that signal ambiguous.
 
 ## Session recovery
