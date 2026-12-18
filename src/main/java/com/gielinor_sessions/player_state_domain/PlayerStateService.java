@@ -1,6 +1,7 @@
 package com.gielinor_sessions.player_state_domain;
 
 import com.gielinor_sessions.resources.DiaryService;
+import com.gielinor_sessions.resources.achievement_diaries.AD_TASK;
 
 import net.runelite.api.Client;
 import net.runelite.api.Quest;
@@ -9,6 +10,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarPlayerID;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -90,9 +92,9 @@ public class PlayerStateService
 		playerState.setQuestPoints(client.getVarpValue(VarPlayerID.QP));
 	}
 
-	public void updateAchievementDiaries()
+	public Map<AD_TASK, Boolean> updateAchievementDiaries()
 	{
-		diaryService.updateAchievementDiaries(playerState);
+		return diaryService.updateAchievementDiaries(playerState);
 	}
 
 	public void updateSkill(Skill _skill, int _level, int _exp)
