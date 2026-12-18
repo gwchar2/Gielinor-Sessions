@@ -16,6 +16,7 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -153,6 +154,15 @@ public class GielinorSessionsPlugin extends Plugin
 				}
 			}
 		});
+	}
+
+	@Subscribe
+	public void onStatChanged(StatChanged event)
+	{
+		playerService.updateSkill(
+		    event.getSkill(),
+		    event.getLevel(),
+		    event.getXp());
 	}
 
 	private void saveActivePlayer()
