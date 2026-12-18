@@ -96,6 +96,17 @@ public class JsonTaskSessionStoreTest
 		assertBad(RuneLiteAPI.GSON.toJson(root), PROFILE);
 	}
 
+	@Test
+	public void roundTripsCancelledStatusInTheSameVersionedFile() throws IOException
+	{
+		Filepath file = Filepath.Unchecked.getRooted(temporaryFolder.getRoot().toPath()).joinSegment("session.json");
+		TaskSession active = new TaskSession(task, TaskSession.Status.ACTIVE, 37, 1_000, 500, 8000);
+		store.write(file, PROFILE, active);
+		TaskSession cancelled = new TaskSession(task, TaskSession.Status.CANCELLED, 37, 1_000, 600, 8000);
+		store.write(file, PROFILE, cancelled);
+		assertEquals(cancelled, store.read(file, PROFILE));
+	}
+
 	private void assertBad(String data, String profile)
 	{
 		try

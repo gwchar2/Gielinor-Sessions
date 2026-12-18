@@ -27,6 +27,7 @@ public final class TaskSessionService
 	private boolean enabled;
 	private String profile;
 	private long generation;
+	private long taskInstance;
 	private Availability availability = Availability.UNAVAILABLE;
 	private TaskSession session;
 	private long startedNanos;
@@ -83,6 +84,7 @@ public final class TaskSessionService
 		{
 			session = new TaskSession(restored.getTask(), restored.getStatus(),
 			    restored.getProgress(), restored.getAcceptedAtMillis(), restored.getElapsedMillis(), null);
+			taskInstance++;
 			startTimer(session.getElapsedMillis());
 			log.debug("Restored task {} at {}/{}", session.getTask().getActivityId(),
 			    session.getProgress(), session.getTask().getAmount());
@@ -112,9 +114,35 @@ public final class TaskSessionService
 			return false;
 		}
 		TaskSession accepted = new TaskSession(task, TaskSession.Status.ACTIVE, 0, clock.millis(), 0, initialCounter);
+		taskInstance++;
 		startTimer(0);
 		checkpoint(accepted);
 		log.debug("Accepted task {} objective {}", task.getActivityId(), task.getObjectiveId());
+		return true;
+	}
+
+	/** A transient identity for the current activation of an accepted task. */
+	public synchronized long activeInstance()
+	{
+		return isActive() ? taskInstance : 0;
+	}
+
+	public synchronized boolean cancel(long expectedInstance)
+	{
+		if (!isActive() || taskInstance != expectedInstance)
+		{
+			return false;
+		}
+		TaskSession current = snapshot();
+		if (current.getStatus() == TaskSession.Status.COMPLETE)
+		{
+			checkpoint(current);
+			return false;
+		}
+		checkpoint(new TaskSession(current.getTask(), TaskSession.Status.CANCELLED,
+		    current.getProgress(), current.getAcceptedAtMillis(), current.getElapsedMillis(), current.getLastCounter()));
+		log.debug("Cancelled task {} at {}/{}", current.getTask().getActivityId(),
+		    current.getProgress(), current.getTask().getAmount());
 		return true;
 	}
 

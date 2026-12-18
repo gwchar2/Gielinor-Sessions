@@ -2,6 +2,7 @@ package com.gielinor_sessions.ui;
 
 import com.gielinor_sessions.session.TaskSession;
 import com.gielinor_sessions.task.AssignmentTier;
+import com.gielinor_sessions.task.ObjectiveType;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import lombok.Value;
@@ -16,20 +17,29 @@ public class TaskPanelView
 	String notice;
 	long offerId;
 	boolean canRoll;
+	CancelIntent cancelIntent;
 
 	public static TaskPanelView of(TaskSession session, TaskOffer offer, boolean canRoll, String notice)
+	{
+		return of(session, offer, canRoll, notice, null);
+	}
+
+	public static TaskPanelView of(TaskSession session, TaskOffer offer, boolean canRoll, String notice,
+	    CancelIntent cancelIntent)
 	{
 		if (offer != null)
 		{
 			return new TaskPanelView(offer.getTask().getDescription(), tierLabel(offer.getTask().getAssignmentTier()),
-			    "", "", notice, offer.getId(), canRoll);
+			    "", "", notice, offer.getId(), canRoll, null);
 		}
 		if (session == null)
 		{
-			return new TaskPanelView("", "", "", "", notice, 0, canRoll);
+			return new TaskPanelView("", "", "", "", notice, 0, canRoll, null);
 		}
+		String elapsed = session.getTask().getObjectiveType() == ObjectiveType.ELAPSED_TIME
+		    ? "" : "Elapsed Time: " + duration(session.getElapsedMillis());
 		return new TaskPanelView(session.getTask().getDescription(), tierLabel(session.getTask().getAssignmentTier()),
-		    formatProgress(session), "Elapsed Time: " + duration(session.getElapsedMillis()), notice, 0, canRoll);
+		    formatProgress(session), elapsed, notice, 0, canRoll, cancelIntent);
 	}
 
 	private static String tierLabel(AssignmentTier tier)
@@ -66,4 +76,16 @@ public class TaskPanelView
 		long seconds = TimeUnit.MILLISECONDS.toSeconds(millis);
 		return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
 	}
+	@Value
+	public static class CancelIntent
+	{
+		TaskOffer.Context context;
+		long sessionInstance;
+
+		public boolean matches(TaskOffer.Context current)
+		{
+			return context.equals(current);
+		}
+	}
+
 }
