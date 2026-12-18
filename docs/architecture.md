@@ -42,7 +42,7 @@ The current draft targets for assignments scaled by duration are Easy up to 20 m
 
 For example, a Smithing roll could yield a time target, an XP target, or a count of a specific product. Each objective has its own units and viable range. A quantity-based objective with no valid amount at the selected tier is excluded before rolling. Enabled tiers govern the offered assignment. Lower base tiers widen the eligible activity pool when they can meet those assignments.
 
-The roll produces a task type, activity, assignment tier, objective, and amount. The remaining design work is to define the readiness rules and completion signal for each objective.
+The roll produces a task type, activity, assignment tier, objective, and amount. Each rolled task also has a player-facing description, unlock requirements, and a completion signal.
 
 ## Activity requirements and completion signals
 
@@ -53,7 +53,19 @@ The roll produces a task type, activity, assignment tier, objective, and amount.
 - Timed objectives use elapsed time. The remaining timer decision is whether elapsed time includes periods when the player is logged out or the session is paused.
 - A quest objective finishes when the assigned quest reaches its completed state. A boss kill objective advances by the change in the assigned boss's qualifying kill count. A skill XP objective counts XP gained in the assigned skill.
 - Item production uses exact XP gains as a proxy. A single gain in the assigned skill exactly equal to the recipe's XP per item counts as one item. Ignore multiples and other amounts. Another action in the same skill that awards exactly the same XP can advance the job.
-- Before expanding the catalogue, describe a few representative jobs. For each, record what unlocks the activity, what must be true to start that specific job, what event or state counts as progress, and what can make that signal ambiguous.
+- Before expanding the catalogue, describe a few representative jobs. For each, record what unlocks the activity and which event or state counts as progress.
+
+## Task card
+
+Store the static description with the rolled task, such as `Craft 550 green d'hide bodies`. Render progress and elapsed time from the session as separate lines.
+
+```text
+Craft 550 green d'hide bodies
+Progress: 0/550 bodies
+Elapsed Time: 00:00
+```
+
+The objective supplies the progress unit, such as kills, XP, training time, items, minigame rounds, or points. A fixed completion objective can display `0/1` until its completion signal is observed. The elapsed timer starts at `00:00` when the player accepts the task. A time-based training objective uses elapsed time as its progress.
 
 ## Session recovery
 
@@ -69,7 +81,6 @@ Expand the same flow to skilling, quests, combat achievements, minigames, clue s
 
 ## Open decisions
 
-- Decide when materials, current inventory, gear, and temporary access affect whether an unlocked job can be offered or started.
 - Decide which objectives can accept an estimated signal and which need direct evidence or manual confirmation.
 - Decide how logout, world changes, and character switches affect elapsed time and progress checkpoints.
 - Defer weighting, repeats, and reroll rules until the task definitions and progress rules are in place.
