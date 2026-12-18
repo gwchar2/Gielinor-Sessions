@@ -86,6 +86,12 @@ flowchart LR
 
 Keep game reads and RuneLite events at the plugin boundary. The roller uses captured state and catalogue definitions. The session service uses observed progress and elapsed time, and the panel formats them for display. Session JSON stores the accepted assignment and its completion signal as data so loading can restore the exact target. Perform file I/O off the client thread, reuse the existing file access and persistence patterns, and reject stale account callbacks after a character switch. Store session data separately from existing diary snapshots.
 
+## Implementation and PR checks
+
+- Read the repository's [RuneLite development rules](../AGENTS.md) before implementing or reviewing a change. Apply its API, client-thread, file I/O, and Plugin Hub restrictions. Use RuneLite `gameval` constants for varbits, varps, widgets, items, and other IDs wherever the API provides them. Verify the ID type, what its value means, and when the client exposes it before relying on it.
+- For each requirement and progress signal, identify its source, the first reliable read, the events that refresh it, and how it behaves on login, logout, world hops, and character switches. Define when to capture and restore the baseline, how to handle missing or stale data, and how to avoid counting duplicate or replayed updates. Note the tested cases and any signals that still require in-game confirmation in the PR.
+- Use the existing logger at meaningful transitions. Useful diagnostics include why a roll produced no eligible tasks, which signal advanced an accepted objective, and whether saving or restoring a session succeeded. Use `log.debug()` for routine diagnostics and reserve INFO for infrequent lifecycle events. Include stable task or signal IDs where useful, bound high-frequency output, and avoid including account names or raw save contents in new diagnostic messages.
+
 ## Implementation order
 
 1. Add the task model, shared requirement contract, and roller. Adapt a small set of existing diary entries first and verify that locked, unverified, and completed tasks cannot roll.
