@@ -89,6 +89,8 @@ Use a small set of achievement diary tasks to exercise fixed objectives, then ad
 
 Expand the same flow to skilling, quests, combat achievements, minigames, clue scrolls, and bossing as the relevant requirements and progress signals become available.
 
+See the [starter task catalogue](task-catalogue.md) for proposed boss, minigame, and skilling pools.
+
 ## Open decisions
 
 - Decide which objectives can accept an estimated signal and which need direct evidence or manual confirmation.
