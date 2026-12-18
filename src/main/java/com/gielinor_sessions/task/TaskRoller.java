@@ -132,6 +132,36 @@ public final class TaskRoller
 		return new Result(task, null);
 	}
 
+	public boolean remainsEligible(RolledTask task, List<ActivityDefinition> catalogue, PlayerState playerState,
+	    TaskFilters filters, Function<ActivityDefinition, Status> availability)
+	{
+		for (ActivityDefinition activity : catalogue)
+		{
+			if (activity.getType() != task.getType() || !activity.getId().equals(task.getActivityId())
+			    || !filters.allows(activity))
+			{
+				continue;
+			}
+			if (check(activity.getRequirements(), playerState) != Status.MET || availability.apply(activity) != Status.MET)
+			{
+				return false;
+			}
+			for (ObjectiveDefinition objective : activity.getObjectives())
+			{
+				if (!objective.getId().equals(task.getObjectiveId()) || objective.getType() != task.getObjectiveType()
+				    || !objective.getCompletionSignal().equals(task.getCompletionSignal()))
+				{
+					continue;
+				}
+				AmountRange band = eligibleBands(activity, objective, filters).get(task.getAssignmentTier());
+				return band != null && task.getAmount() > band.getLowerExclusive()
+				    && task.getAmount() <= band.getUpperInclusive()
+				    && check(objective.getRequirements(), playerState) == Status.MET;
+			}
+		}
+		return false;
+	}
+
 	private static Map<AssignmentTier, AmountRange> eligibleBands(ActivityDefinition activity,
 	    ObjectiveDefinition objective, TaskFilters filters)
 	{

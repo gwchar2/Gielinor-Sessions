@@ -1,6 +1,7 @@
 package com.gielinor_sessions.task;
 
 import com.gielinor_sessions.task.requirement.Requirement;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
@@ -31,6 +32,19 @@ public final class ObjectiveDefinition
 	public String describe(int amount)
 	{
 		return describe.apply(amount);
+	}
+
+	public ObjectiveDefinition cappedAt(int cap)
+	{
+		Map<AssignmentTier, AmountRange> capped = new EnumMap<>(AssignmentTier.class);
+		tierRanges.forEach((tier, range) -> {
+			int upper = Math.min(range.getUpperInclusive(), cap);
+			if (upper > range.getLowerExclusive())
+			{
+				capped.put(tier, new AmountRange(range.getLowerExclusive(), upper));
+			}
+		});
+		return new ObjectiveDefinition(id, type, completionSignal, requirements, capped, describe);
 	}
 
 	@Getter

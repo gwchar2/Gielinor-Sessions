@@ -13,7 +13,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntFunction;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 
 public enum SkillingActivity
@@ -28,12 +30,14 @@ public enum SkillingActivity
 	WOODCUTTING("skilling.woodcutting", Skill.WOODCUTTING, "Woodcutting", false),
 	AGILITY("skilling.agility", Skill.AGILITY, "Agility", true);
 
+	private final Skill skill;
 	private final boolean membersOnly;
 	private final ActivityDefinition membersDefinition;
 	private final ActivityDefinition freeDefinition;
 
 	SkillingActivity(String id, Skill skill, String name, boolean membersOnly, ObjectiveDefinition... recipes)
 	{
+		this.skill = skill;
 		this.membersOnly = membersOnly;
 		List<ObjectiveDefinition> objectives = List.of(
 		    new ObjectiveDefinition("train-for-time", ObjectiveType.ELAPSED_TIME,
@@ -68,6 +72,40 @@ public enum SkillingActivity
 		    .filter(activity -> membersWorld || !activity.membersOnly)
 		    .map(activity -> membersWorld ? activity.membersDefinition : activity.freeDefinition)
 		    .collect(Collectors.toUnmodifiableList());
+	}
+
+	/** Restricts XP-derived objectives to the remaining experience for the active account. */
+	public static List<ActivityDefinition> entries(boolean membersWorld, ToIntFunction<Skill> readXp)
+	{
+		return Arrays.stream(values())
+		    .filter(activity -> membersWorld || !activity.membersOnly)
+		    .map(activity -> activity.withXpHeadroom(membersWorld, readXp.applyAsInt(activity.skill)))
+		    .collect(Collectors.toUnmodifiableList());
+	}
+
+	private ActivityDefinition withXpHeadroom(boolean membersWorld, int xp)
+	{
+		ActivityDefinition base = membersWorld ? membersDefinition : freeDefinition;
+		int remaining = xp < 0 || xp >= Experience.MAX_SKILL_XP ? 0 : Experience.MAX_SKILL_XP - xp;
+		List<ObjectiveDefinition> objectives = new ArrayList<>();
+		for (ObjectiveDefinition objective : base.getObjectives())
+		{
+			CompletionSignal signal = objective.getCompletionSignal();
+			switch (signal.getType())
+			{
+				case SKILL_XP_GAIN:
+					objectives.add(objective.cappedAt(remaining));
+					break;
+				case EXACT_SKILL_XP_GAIN:
+					objectives.add(objective.cappedAt(remaining / signal.getExactXp()));
+					break;
+				default:
+					objectives.add(objective);
+					break;
+			}
+		}
+		return new ActivityDefinition(base.getId(), base.getName(), base.getType(), base.getBaseTier(),
+		    base.getRequirements(), objectives);
 	}
 
 	private static ActivityDefinition definition(String id, String name, Skill skill,

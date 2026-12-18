@@ -1,6 +1,7 @@
 package com.gielinor_sessions;
 
 import com.gielinor_sessions.catalogue.DiaryActivityCatalogue;
+import com.gielinor_sessions.catalogue.SkillingActivity;
 import com.gielinor_sessions.persistence.DiarySnapshot;
 import com.gielinor_sessions.persistence.JsonTaskSessionStore;
 import com.gielinor_sessions.persistence.PersistenceCoordinator;
@@ -12,20 +13,29 @@ import com.gielinor_sessions.resources.achievement_diaries.AD_TASK;
 import com.gielinor_sessions.resources.achievement_diaries.widgets.AD_WIDGET_IDS;
 import com.gielinor_sessions.session.TaskSession;
 import com.gielinor_sessions.session.TaskSessionService;
+import com.gielinor_sessions.task.ActivityDefinition;
 import com.gielinor_sessions.task.CompletionSignal;
 import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskFilters;
 import com.gielinor_sessions.task.TaskRoller;
+import com.gielinor_sessions.task.TaskType;
+import com.gielinor_sessions.task.requirement.Requirement.Status;
+import com.gielinor_sessions.ui.GielinorSessionsPanel;
+import com.gielinor_sessions.ui.TaskOffer;
+import com.gielinor_sessions.ui.TaskPanelView;
 import com.google.inject.Provides;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -37,6 +47,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.events.WorldChanged;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.RuneScapeProfile;
@@ -44,6 +55,8 @@ import net.runelite.client.config.RuneScapeProfileType;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.util.Filepath;
 
 @Slf4j
@@ -64,6 +77,16 @@ public class GielinorSessionsPlugin extends Plugin
 	private JsonTaskSessionStore taskSessionStore;
 	@Inject
 	private TaskSessionService taskSessions;
+	@Inject
+	private ClientToolbar clientToolbar;
+
+	private volatile PanelBinding panel;
+	private PanelBinding lastPanel;
+	private TaskPanelView lastView;
+	private TaskOffer offer;
+	private long offerSequence;
+	private long offerGeneration;
+	private String offerNotice = "";
 
 	private final TaskRoller taskRoller = new TaskRoller(new Random());
 
@@ -85,12 +108,21 @@ public class GielinorSessionsPlugin extends Plugin
 		persistence.start(directory);
 		taskSessionStore.start(directory);
 		taskSessions.start();
+		PanelBinding binding = new PanelBinding();
+		panel = binding;
+		clientToolbar.addNavigation(binding.navigation);
 		log.debug("Gielinor Sessions started");
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		PanelBinding binding = panel;
+		panel = null;
+		if (binding != null)
+		{
+			clientToolbar.removeNavigation(binding.navigation);
+		}
 		taskSessions.stop();
 		saveActivePlayer();
 		clearActivePlayer();
@@ -102,6 +134,10 @@ public class GielinorSessionsPlugin extends Plugin
 	public void onGameStateChanged(GameStateChanged event)
 	{
 		GameState state = event.getGameState();
+		if (state != GameState.LOGGED_IN)
+		{
+			invalidateOffer();
+		}
 		if (state != GameState.LOGGED_IN && state != GameState.LOADING)
 		{
 			taskSessions.suspend();
@@ -115,6 +151,7 @@ public class GielinorSessionsPlugin extends Plugin
 			saveActivePlayer();
 			clearActivePlayer();
 		}
+		publishPanel(false);
 	}
 
 	@Subscribe
@@ -125,6 +162,7 @@ public class GielinorSessionsPlugin extends Plugin
 			taskSessions.current().ifPresent(this::seedSkillBaseline);
 			taskSessions.tick();
 		}
+		publishPanel(false);
 		if (!initializePlayerState || client.getGameState() != GameState.LOGGED_IN
 		    || client.getLocalPlayer() == null || client.getLocalPlayer().getName() == null)
 		{
@@ -210,29 +248,50 @@ public class GielinorSessionsPlugin extends Plugin
 		});
 	}
 
-	/**
-	 * Rolls from current client-thread observations. An absent diary page or unrecognized
-	 * task remains unverified, even if a previous session cached an incomplete result.
-	 */
 	public TaskRoller.Result rollTask(TaskFilters filters)
 	{
-		if (!client.isClientThread())
-		{
-			throw new IllegalStateException("Tasks must be rolled on the client thread");
-		}
+		requireSessionClientThread();
+		RollInputs inputs = readRollInputs(filters);
+		return inputs == null ? TaskRoller.Result.empty(TaskRoller.EmptyReason.PLAYER_STATE_UNAVAILABLE)
+		    : rollTask(filters, inputs);
+	}
+
+	private TaskRoller.Result rollTask(TaskFilters filters, RollInputs inputs)
+	{
+		return taskRoller.roll(inputs.catalogue, playerService.getPlayerState(), filters,
+		    activity -> availability(activity, inputs));
+	}
+
+	private RollInputs readRollInputs(TaskFilters filters)
+	{
 		Player player = client.getLocalPlayer();
 		if (!playerStateInitialized || initializePlayerState || client.getGameState() != GameState.LOGGED_IN
 		    || player == null || !activeAccountName.equals(player.getName()))
 		{
-			return TaskRoller.Result.empty(TaskRoller.EmptyReason.PLAYER_STATE_UNAVAILABLE);
+			return null;
 		}
 
 		playerService.refreshSkillSnapshot();
-		Map<AD_TASK, Boolean> observed = diaryService.observeAchievementDiaries();
 		boolean membersWorld = client.getWorldType().contains(WorldType.MEMBERS);
-		return taskRoller.roll(DiaryActivityCatalogue.entries(), playerService.getPlayerState(), filters,
-		    activity -> DiaryActivityCatalogue.availability(activity, membersWorld, observed,
-		        diaryService::isGroupCompleted));
+		List<ActivityDefinition> catalogue = new ArrayList<>();
+		Map<AD_TASK, Boolean> observed = Map.of();
+		if (filters.enables(TaskType.ACHIEVEMENT_DIARY))
+		{
+			catalogue.addAll(DiaryActivityCatalogue.entries());
+			observed = diaryService.observeAchievementDiaries();
+		}
+		if (filters.enables(TaskType.SKILLING))
+		{
+			catalogue.addAll(SkillingActivity.entries(membersWorld, client::getSkillExperience));
+		}
+		return new RollInputs(catalogue, membersWorld, observed);
+	}
+
+	private Status availability(ActivityDefinition activity, RollInputs inputs)
+	{
+		return activity.getType() == TaskType.ACHIEVEMENT_DIARY
+		    ? DiaryActivityCatalogue.availability(activity, inputs.membersWorld, inputs.observed, diaryService::isGroupCompleted)
+		    : Status.MET;
 	}
 
 	@Subscribe
@@ -251,10 +310,17 @@ public class GielinorSessionsPlugin extends Plugin
 	@Subscribe
 	public void onAccountHashChanged(AccountHashChanged event)
 	{
+		invalidateOffer();
 		taskSessions.suspend();
 	}
 
-	public boolean acceptTask(RolledTask task)
+	@Subscribe
+	public void onWorldChanged(WorldChanged event)
+	{
+		invalidateOffer();
+	}
+
+	private boolean acceptTask(RolledTask task)
 	{
 		requireSessionClientThread();
 		if (!activateTaskProfile())
@@ -290,21 +356,34 @@ public class GielinorSessionsPlugin extends Plugin
 		}
 	}
 
-	private boolean activateTaskProfile()
+	private String activeTaskProfile()
 	{
 		if (client.getGameState() != GameState.LOGGED_IN)
 		{
-			return false;
+			return null;
 		}
 		Player player = client.getLocalPlayer();
 		long hash = client.getAccountHash();
 		if (player == null || player.getName() == null || hash == RuneScapeProfile.ACCOUNT_HASH_INVALID)
 		{
-			taskSessions.suspend();
-			return false;
+			return null;
 		}
 		RuneScapeProfileType profileType = RuneScapeProfileType.getCurrent(client);
-		taskSessions.activate(profileType.name().toLowerCase(Locale.ROOT) + "-" + Long.toUnsignedString(hash, 16));
+		return profileType.name().toLowerCase(Locale.ROOT) + "-" + Long.toUnsignedString(hash, 16);
+	}
+
+	private boolean activateTaskProfile()
+	{
+		String profile = activeTaskProfile();
+		if (profile == null)
+		{
+			if (client.getGameState() == GameState.LOGGED_IN)
+			{
+				taskSessions.suspend();
+			}
+			return false;
+		}
+		taskSessions.activate(profile);
 		return true;
 	}
 
@@ -347,6 +426,201 @@ public class GielinorSessionsPlugin extends Plugin
 	{
 		return signal.getType() == CompletionSignal.Type.EXACT_SKILL_XP_GAIN
 		    ? signal.getSkillId() : signal.getTargetId();
+	}
+
+	private void rollForPanel(TaskFilters filters)
+	{
+		invalidateOffer();
+		TaskOffer.Context context = offerContext();
+		if (context == null || !canOfferTask())
+		{
+			return;
+		}
+		RollInputs inputs = readRollInputs(filters);
+		if (inputs == null)
+		{
+			offerNotice = "Wait for your character to finish loading.";
+			return;
+		}
+		TaskRoller.Result result = rollTask(filters, inputs);
+		Optional<RolledTask> rolled = result.getTask();
+		if (rolled.isPresent())
+		{
+			offer = new TaskOffer(++offerSequence, context, rolled.get(), filters);
+			return;
+		}
+		switch (result.getEmptyReason().orElseThrow())
+		{
+			case NO_MATCHING_FILTERS:
+				offerNotice = "No supported objectives match those task types and tiers.";
+				break;
+			case UNVERIFIED_DATA:
+				offerNotice = filters.enables(TaskType.ACHIEVEMENT_DIARY) && inputs.membersWorld
+				    && !hasLumbridgeObservation(inputs.observed)
+				    ? "Open the Lumbridge & Draynor diary and roll again."
+				    : "Task requirements or completion could not be verified.";
+				break;
+			default:
+				offerNotice = "No eligible tasks match those settings.";
+				break;
+		}
+	}
+
+	private static boolean hasLumbridgeObservation(Map<AD_TASK, Boolean> observed)
+	{
+		return observed.keySet().stream().anyMatch(task -> task instanceof AD_LUMBRIDGE_TASK);
+	}
+
+	private void acceptFromPanel(long offerId)
+	{
+		TaskOffer selected = offer;
+		TaskOffer.Context context = offerContext();
+		invalidateOffer();
+		if (selected == null || !selected.matches(offerId, context) || !canOfferTask())
+		{
+			offerNotice = "That offer expired. Roll again when your character is ready.";
+			return;
+		}
+		RollInputs inputs = readRollInputs(selected.getFilters());
+		if (inputs == null || !taskRoller.remainsEligible(selected.getTask(), inputs.catalogue,
+		    playerService.getPlayerState(), selected.getFilters(), activity -> availability(activity, inputs)))
+		{
+			offerNotice = selected.getTask().getType() == TaskType.ACHIEVEMENT_DIARY
+			    && inputs != null && !hasLumbridgeObservation(inputs.observed)
+			    ? "Open the Lumbridge & Draynor diary and roll again."
+			    : "That task is no longer eligible. Roll again.";
+			return;
+		}
+		if (!acceptTask(selected.getTask()))
+		{
+			offerNotice = "Could not start that task. Roll again when your character is ready.";
+		}
+	}
+
+	private boolean canOfferTask()
+	{
+		return taskSessions.availability() == TaskSessionService.Availability.READY
+		    && taskSessions.current().map(session -> session.getStatus() != TaskSession.Status.ACTIVE).orElse(true);
+	}
+
+	private TaskOffer.Context offerContext()
+	{
+		String profile = activeTaskProfile();
+		return profile == null ? null : new TaskOffer.Context(profile, client.getWorld(), offerGeneration);
+	}
+
+	private void invalidateOffer()
+	{
+		offer = null;
+		offerNotice = "";
+		offerGeneration++;
+	}
+
+	private void syncPanel(PanelBinding target)
+	{
+		if (lastPanel != target)
+		{
+			lastPanel = target;
+			lastView = null;
+			invalidateOffer();
+		}
+	}
+
+	private void publishPanel(boolean force)
+	{
+		PanelBinding target = panel;
+		syncPanel(target);
+		if (target == null)
+		{
+			return;
+		}
+		TaskOffer.Context context = offerContext();
+		if (offer != null && !offer.getContext().equals(context))
+		{
+			invalidateOffer();
+		}
+		TaskPanelView view;
+		if (context == null)
+		{
+			view = TaskPanelView.of(null, null, false, "Log in to roll or resume a task.");
+		}
+		else
+		{
+			taskSessions.activate(context.getProfile());
+			switch (taskSessions.availability())
+			{
+				case LOADING:
+					view = TaskPanelView.of(null, null, false, "Loading your saved task…");
+					break;
+				case LOAD_FAILED:
+					view = TaskPanelView.of(null, null, false, "Could not load your saved task. Check the RuneLite log.");
+					break;
+				case READY:
+					TaskSession session = taskSessions.current().orElse(null);
+					boolean active = session != null && session.getStatus() == TaskSession.Status.ACTIVE;
+					String notice = active ? "Task in progress."
+					    : !offerNotice.isEmpty() ? offerNotice
+					    : offer != null ? "Accept this task or roll again."
+					    : session != null ? "Task complete. Roll for another."
+					    : "Choose task types and tiers, then roll.";
+					view = TaskPanelView.of(session, active ? null : offer, !active, notice);
+					break;
+				default:
+					view = TaskPanelView.of(null, null, false, "Waiting for your character.");
+					break;
+			}
+		}
+		if (force || !view.equals(lastView))
+		{
+			lastView = view;
+			long version = target.appliedCommandVersion;
+			SwingUtilities.invokeLater(() -> {
+				if (panel == target && target.submittedCommandVersion == version)
+				{
+					target.view.render(view);
+				}
+			});
+		}
+	}
+
+	private final class PanelBinding
+	{
+		private final GielinorSessionsPanel view = new GielinorSessionsPanel(
+		    filters -> submit(() -> rollForPanel(filters)),
+		    offerId -> submit(() -> acceptFromPanel(offerId)),
+		    () -> submit(GielinorSessionsPlugin.this::invalidateOffer));
+		private final NavigationButton navigation = NavigationButton.builder()
+		    .id("gielinor-sessions").tooltip("Gielinor Sessions").icon(GielinorSessionsPanel.icon()).panel(view).build();
+		private volatile long submittedCommandVersion;
+		private long appliedCommandVersion;
+
+		private void submit(Runnable action)
+		{
+			long version = ++submittedCommandVersion;
+			clientThread.invokeLater(() -> {
+				if (panel == this && submittedCommandVersion == version)
+				{
+					syncPanel(this);
+					action.run();
+					appliedCommandVersion = version;
+					publishPanel(true);
+				}
+			});
+		}
+	}
+
+	private static final class RollInputs
+	{
+		private final List<ActivityDefinition> catalogue;
+		private final boolean membersWorld;
+		private final Map<AD_TASK, Boolean> observed;
+
+		private RollInputs(List<ActivityDefinition> catalogue, boolean membersWorld, Map<AD_TASK, Boolean> observed)
+		{
+			this.catalogue = catalogue;
+			this.membersWorld = membersWorld;
+			this.observed = observed;
+		}
 	}
 
 	private void saveActivePlayer()

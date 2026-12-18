@@ -62,6 +62,7 @@ public class TaskSessionServiceTest
 	{
 		service.start();
 		service.activate(STANDARD);
+		assertEquals(TaskSessionService.Availability.LOADING, service.availability());
 		assertFalse(service.accept(skillXp(10), 100));
 		service.activate(BETA);
 		store.reply(STANDARD, new TaskSessionStore.LoadResult(true,
@@ -70,6 +71,7 @@ public class TaskSessionServiceTest
 		assertFalse(service.accept(skillXp(10), 100));
 
 		store.reply(BETA, new TaskSessionStore.LoadResult(false, null));
+		assertEquals(TaskSessionService.Availability.LOAD_FAILED, service.availability());
 		assertFalse(service.accept(skillXp(10), 100));
 		service.suspend();
 		assertEquals(0, store.writes);

@@ -12,6 +12,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class TaskSessionService
 {
+	public enum Availability
+	{
+		UNAVAILABLE,
+		LOADING,
+		LOAD_FAILED,
+		READY
+	}
 	private static final long CHECKPOINT_MILLIS = 15_000;
 	private static final long MILLIS_PER_MINUTE = TimeUnit.MINUTES.toMillis(1);
 	private final TaskSessionStore store;
@@ -20,7 +27,7 @@ public final class TaskSessionService
 	private boolean enabled;
 	private String profile;
 	private long generation;
-	private boolean ready;
+	private Availability availability = Availability.UNAVAILABLE;
 	private TaskSession session;
 	private long startedNanos;
 	private long resumedMillis;
@@ -52,6 +59,7 @@ public final class TaskSessionService
 		}
 		suspend();
 		profile = activeProfile;
+		availability = Availability.LOADING;
 		long request = ++generation;
 		store.load(activeProfile, result -> restore(request, result));
 	}
@@ -65,10 +73,11 @@ public final class TaskSessionService
 		}
 		if (!result.isSuccess())
 		{
+			availability = Availability.LOAD_FAILED;
 			log.debug("Task session load failed. Acceptance and writes remain disabled for this activation");
 			return;
 		}
-		ready = true;
+		availability = Availability.READY;
 		TaskSession restored = result.getSession();
 		if (restored != null)
 		{
@@ -92,13 +101,13 @@ public final class TaskSessionService
 		}
 		generation++;
 		profile = null;
-		ready = false;
+		availability = Availability.UNAVAILABLE;
 		session = null;
 	}
 
 	public synchronized boolean accept(RolledTask task, Integer initialCounter)
 	{
-		if (!ready || isActive())
+		if (availability != Availability.READY || isActive())
 		{
 			return false;
 		}
@@ -107,6 +116,11 @@ public final class TaskSessionService
 		checkpoint(accepted);
 		log.debug("Accepted task {} objective {}", task.getActivityId(), task.getObjectiveId());
 		return true;
+	}
+
+	public synchronized Availability availability()
+	{
+		return availability;
 	}
 
 	public synchronized Optional<TaskSession> current()

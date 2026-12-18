@@ -17,6 +17,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class TaskRollerTest
@@ -256,6 +257,22 @@ public class TaskRollerTest
 		assertEquals(Status.MET, requirements.evaluate(player));
 		player.getLevels().put(Skill.CRAFTING, 29);
 		assertEquals(Status.UNMET, requirements.evaluate(player));
+	}
+
+	@Test
+	public void acceptRevalidationRejectsMissingFreshEvidenceOrShrunkenHeadroom()
+	{
+		ObjectiveDefinition xp = objective("xp", ObjectiveType.EXPERIENCE_GAIN, List.of(),
+		    Map.of(AssignmentTier.EASY, range(9, 10)));
+		ActivityDefinition entry = activity("smithing", TaskType.SKILLING, List.of(), xp);
+		TaskRoller roller = new TaskRoller(new Random(21));
+		RolledTask task = roller.roll(List.of(entry), player, ALL, item -> Status.MET).getTask().orElseThrow();
+
+		assertTrue(roller.remainsEligible(task, List.of(entry), player, ALL, item -> Status.MET));
+		assertFalse(roller.remainsEligible(task, List.of(entry), player, ALL, item -> Status.UNKNOWN));
+		assertFalse(roller.remainsEligible(task, List.of(entry), player, ALL, item -> Status.UNMET));
+		ActivityDefinition capped = activity("smithing", TaskType.SKILLING, List.of(), xp.cappedAt(9));
+		assertFalse(roller.remainsEligible(task, List.of(capped), player, ALL, item -> Status.MET));
 	}
 
 	private static ActivityDefinition activity(String id, TaskType type, List<Requirement> requirements,
