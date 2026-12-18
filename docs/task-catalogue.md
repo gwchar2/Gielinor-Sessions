@@ -52,4 +52,4 @@ Roll the skill first. Within that skill, roll an eligible objective and any meth
 | Woodcutting | Train Woodcutting or gain Woodcutting XP | Add a log count when the signal is reliable |
 | Agility | Train Agility or gain Agility XP | Complete laps at a named course when lap tracking is available |
 
-For a method whose base tier and cap allow all four tiers, draft timed caps are 15, 30, 60, and 120 minutes. Derive XP and item targets from the method's expected rate and cap. Validate the level and unlock requirements for a specific recipe or activity, such as a named Agility course. Material, component, and inventory checks are outside eligibility. A production objective also needs its exact XP signal verified before it can enter the roll.
+Use the shared [skilling tier bands](skilling-catalogue.md) for time, XP, and item targets. Validate the level and unlock requirements for a specific recipe or activity, such as a named Agility course. Material, component, and inventory checks are outside eligibility. A production objective also needs its exact XP signal verified before it can enter the roll.

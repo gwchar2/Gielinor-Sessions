@@ -97,7 +97,7 @@ public enum SkillingActivity
 	private static final class Bands
 	{
 		private static final Map<AssignmentTier, AmountRange> MINUTES = bands(15, 30, 60, 120);
-		private static final Map<AssignmentTier, AmountRange> EXPERIENCE = bands(8_000, 20_000, 45_000, 90_000);
-		private static final Map<AssignmentTier, AmountRange> ITEM_COUNT = bands(50, 125, 300, 600);
+		private static final Map<AssignmentTier, AmountRange> EXPERIENCE = bands(16_000, 40_000, 90_000, 180_000);
+		private static final Map<AssignmentTier, AmountRange> ITEM_COUNT = bands(100, 250, 600, 1_200);
 	}
 }

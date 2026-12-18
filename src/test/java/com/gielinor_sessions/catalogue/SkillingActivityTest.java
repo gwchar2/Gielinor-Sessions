@@ -34,7 +34,7 @@ public class SkillingActivityTest
 		for (ActivityDefinition skill : skills)
 		{
 			assertBands(skill, ObjectiveType.ELAPSED_TIME, 15, 30, 60, 120);
-			assertBands(skill, ObjectiveType.EXPERIENCE_GAIN, 8_000, 20_000, 45_000, 90_000);
+			assertBands(skill, ObjectiveType.EXPERIENCE_GAIN, 16_000, 40_000, 90_000, 180_000);
 		}
 
 		List<ActivityDefinition> recipeSkills = skills.stream()
@@ -44,7 +44,7 @@ public class SkillingActivityTest
 		assertEquals(2, recipeSkills.size());
 		for (ActivityDefinition skill : recipeSkills)
 		{
-			assertBands(skill, ObjectiveType.ITEM_PRODUCTION, 50, 125, 300, 600);
+			assertBands(skill, ObjectiveType.ITEM_PRODUCTION, 100, 250, 600, 1_200);
 		}
 	}
 

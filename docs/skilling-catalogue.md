@@ -7,8 +7,8 @@ Each objective unit has one provisional tier table shared by every skill and rec
 | Unit | Easy | Medium | Hard | Elite |
 |---|---:|---:|---:|---:|
 | Minutes | 1–15 | 16–30 | 31–60 | 61–120 |
-| XP | 1–8,000 | 8,001–20,000 | 20,001–45,000 | 45,001–90,000 |
-| Items | 1–50 | 51–125 | 126–300 | 301–600 |
+| XP | 1–16,000 | 16,001–40,000 | 40,001–90,000 | 90,001–180,000 |
+| Items | 1–100 | 101–250 | 251–600 | 601–1,200 |
 
 | Recipe objective | Minimum level | Single award |
 |---|---:|---:|
