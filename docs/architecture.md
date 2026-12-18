@@ -29,7 +29,9 @@ Regular monster kills and Slayer assignments are candidates for additional types
 
 Store each activity once, at its lowest applicable plugin tier. The assignment tier is the difficulty of the job the player receives. Effort, encounter difficulty, and a named challenge's completion conditions can all raise the assignment tier. A repeatable activity can support a higher assignment tier when it has an objective that fits that tier's limits.
 
-For example, Scurrius starts in the Easy boss catalogue. A large kill target can qualify as Elite if it fits the estimated duration and quantity cap. A quest or named achievement with a fixed completion condition uses the tier assigned to that objective. Native game tiers inform the catalogue's plugin tiers.
+For example, Scurrius starts in the Easy boss catalogue. A large kill target can qualify as Elite if it fits the estimated duration and quantity cap. A quest with a fixed completion condition uses the tier assigned to that quest.
+
+Achievement diary tasks and combat achievements inherit their base tier from the game and use a fixed objective of completing the named task once. The roll still checks prerequisites and completion status. Diary tiers match the four plugin tiers. Combat achievements also have Master and Grandmaster tiers. How to expose those two tiers in the plugin's four-tier selector remains open.
 
 The current draft targets for assignments scaled by duration are Easy up to 20 minutes, Medium over 20 through 45 minutes, Hard over 45 through 90 minutes, and Elite over 90 through 180 minutes. Challenge-based jobs can meet a higher tier in less time. These bands are starting points for catalogue calibration.
 
