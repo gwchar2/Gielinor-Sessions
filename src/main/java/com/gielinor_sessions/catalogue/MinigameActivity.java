@@ -23,33 +23,17 @@ import net.runelite.api.Skill;
 public enum MinigameActivity
 {
 	WINTERTODT("minigame.wintertodt", "Wintertodt", AssignmentTier.EASY,
-	    List.of(new AD_SKILL_REQUIREMENT(Skill.FIREMAKING, 50)), "rounds", ObjectiveType.ROUND_COUNT,
-	    CompletionSignal.Type.MINIGAME_ROUND_COUNT, roundDescription("Defeat the Wintertodt"), Map.of(
-	        AssignmentTier.EASY, new AmountRange(0, 3),
-	        AssignmentTier.MEDIUM, new AmountRange(3, 6),
-	        AssignmentTier.HARD, new AmountRange(6, 12),
-	        AssignmentTier.ELITE, new AmountRange(12, 20))),
+	    List.of(new AD_SKILL_REQUIREMENT(Skill.FIREMAKING, 50)), Measurement.ROUNDS,
+	    roundDescription("Defeat the Wintertodt")),
 	TEMPOROSS("minigame.tempoross", "Tempoross", AssignmentTier.EASY,
-	    List.of(new AD_SKILL_REQUIREMENT(Skill.FISHING, 35)), "rounds", ObjectiveType.ROUND_COUNT,
-	    CompletionSignal.Type.MINIGAME_ROUND_COUNT, roundDescription("Subdue Tempoross"), Map.of(
-	        AssignmentTier.EASY, new AmountRange(0, 3),
-	        AssignmentTier.MEDIUM, new AmountRange(3, 6),
-	        AssignmentTier.HARD, new AmountRange(6, 12),
-	        AssignmentTier.ELITE, new AmountRange(12, 20))),
+	    List.of(new AD_SKILL_REQUIREMENT(Skill.FISHING, 35)), Measurement.ROUNDS,
+	    roundDescription("Subdue Tempoross")),
 	GUARDIANS_OF_THE_RIFT("minigame.guardians-of-the-rift", "Guardians of the Rift", AssignmentTier.MEDIUM,
 	    List.of(new AD_QUEST_REQUIREMENT(Quest.TEMPLE_OF_THE_EYE), new AD_SKILL_REQUIREMENT(Skill.RUNECRAFT, 27)),
-	    "rounds", ObjectiveType.ROUND_COUNT, CompletionSignal.Type.MINIGAME_ROUND_COUNT,
-	    roundDescription("Complete Guardians of the Rift"), Map.of(
-	        AssignmentTier.MEDIUM, new AmountRange(0, 3),
-	        AssignmentTier.HARD, new AmountRange(3, 6),
-	        AssignmentTier.ELITE, new AmountRange(6, 12))),
+	    Measurement.ROUNDS, roundDescription("Complete Guardians of the Rift")),
 	TITHE_FARM("minigame.tithe-farm", "Tithe Farm", AssignmentTier.MEDIUM,
-	    List.of(new AD_SKILL_REQUIREMENT(Skill.FARMING, 34)), "points", ObjectiveType.POINTS_EARNED,
-	    CompletionSignal.Type.MINIGAME_POINTS_GAIN,
-	    amount -> "Earn " + amount + " Tithe Farm " + (amount == 1 ? "point" : "points"), Map.of(
-	        AssignmentTier.MEDIUM, new AmountRange(0, 60),
-	        AssignmentTier.HARD, new AmountRange(60, 120),
-	        AssignmentTier.ELITE, new AmountRange(120, 200)));
+	    List.of(new AD_SKILL_REQUIREMENT(Skill.FARMING, 34)), Measurement.POINTS,
+	    amount -> "Earn " + amount + " Tithe Farm " + (amount == 1 ? "point" : "points"));
 
 	private static final List<ActivityDefinition> ENTRIES = Arrays.stream(values())
 	    .map(MinigameActivity::getDefinition)
@@ -59,11 +43,10 @@ public enum MinigameActivity
 	private final ActivityDefinition definition;
 
 	MinigameActivity(String id, String name, AssignmentTier tier, List<? extends Requirement> requirements,
-	    String objectiveId, ObjectiveType objectiveType, CompletionSignal.Type signalType,
-	    IntFunction<String> description, Map<AssignmentTier, AmountRange> bands)
+	    Measurement measurement, IntFunction<String> description)
 	{
-		ObjectiveDefinition objective = new ObjectiveDefinition(objectiveId, objectiveType,
-		    new CompletionSignal(signalType, id), List.of(), bands, description);
+		ObjectiveDefinition objective = new ObjectiveDefinition(measurement.id, measurement.type,
+		    new CompletionSignal(measurement.signal, id), List.of(), measurement.bands, description);
 		definition = new ActivityDefinition(id, name, TaskType.MINIGAME, tier, requirements, List.of(objective));
 	}
 
@@ -81,5 +64,32 @@ public enum MinigameActivity
 	public static Status availability(boolean membersWorld)
 	{
 		return membersWorld ? Status.MET : Status.UNMET;
+	}
+
+	private enum Measurement
+	{
+		ROUNDS("rounds", ObjectiveType.ROUND_COUNT, CompletionSignal.Type.MINIGAME_ROUND_COUNT, Map.of(
+		    AssignmentTier.EASY, new AmountRange(0, 3),
+		    AssignmentTier.MEDIUM, new AmountRange(3, 6),
+		    AssignmentTier.HARD, new AmountRange(6, 12),
+		    AssignmentTier.ELITE, new AmountRange(12, 20))),
+		POINTS("points", ObjectiveType.POINTS_EARNED, CompletionSignal.Type.MINIGAME_POINTS_GAIN, Map.of(
+		    AssignmentTier.EASY, new AmountRange(0, 20),
+		    AssignmentTier.MEDIUM, new AmountRange(20, 60),
+		    AssignmentTier.HARD, new AmountRange(60, 120),
+		    AssignmentTier.ELITE, new AmountRange(120, 200)));
+
+		private final String id;
+		private final ObjectiveType type;
+		private final CompletionSignal.Type signal;
+		private final Map<AssignmentTier, AmountRange> bands;
+
+		Measurement(String id, ObjectiveType type, CompletionSignal.Type signal, Map<AssignmentTier, AmountRange> bands)
+		{
+			this.id = id;
+			this.type = type;
+			this.signal = signal;
+			this.bands = bands;
+		}
 	}
 }

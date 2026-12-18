@@ -4,12 +4,14 @@ import com.gielinor_sessions.player_state_domain.PlayerState;
 import com.gielinor_sessions.task.ActivityDefinition;
 import com.gielinor_sessions.task.AssignmentTier;
 import com.gielinor_sessions.task.CompletionSignal;
+import com.gielinor_sessions.task.ObjectiveDefinition.AmountRange;
 import com.gielinor_sessions.task.ObjectiveType;
 import com.gielinor_sessions.task.RolledTask;
 import com.gielinor_sessions.task.TaskFilters;
 import com.gielinor_sessions.task.TaskRoller;
 import com.gielinor_sessions.task.TaskType;
 import com.gielinor_sessions.task.requirement.Requirement.Status;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -73,11 +75,32 @@ public class MinigameActivityTest
 		state.getLevels().put(Skill.FARMING, 33);
 		assertTrue(roll(game, AssignmentTier.HARD, true).getTask().isEmpty());
 		state.getLevels().put(Skill.FARMING, 34);
+		assertTrue(roll(game, AssignmentTier.EASY, true).getTask().isEmpty());
 		RolledTask task = roll(game, AssignmentTier.HARD, true).getTask().orElseThrow();
 		assertEquals(ObjectiveType.POINTS_EARNED, task.getObjectiveType());
 		assertEquals(CompletionSignal.Type.MINIGAME_POINTS_GAIN, task.getCompletionSignal().getType());
 		assertEquals("minigame.tithe-farm", task.getCompletionSignal().getTargetId());
 		assertTrue(task.getAmount() > 60 && task.getAmount() <= 120);
+	}
+
+	@Test
+	public void roundObjectivesShareTheSameTierBandsAcrossMinigames()
+	{
+		for (MinigameActivity game : List.of(MinigameActivity.WINTERTODT, MinigameActivity.TEMPOROSS,
+		    MinigameActivity.GUARDIANS_OF_THE_RIFT))
+		{
+			Map<AssignmentTier, AmountRange> bands = game.getDefinition().getObjectives().get(0).getTierRanges();
+			assertBand(bands.get(AssignmentTier.EASY), 0, 3);
+			assertBand(bands.get(AssignmentTier.MEDIUM), 3, 6);
+			assertBand(bands.get(AssignmentTier.HARD), 6, 12);
+			assertBand(bands.get(AssignmentTier.ELITE), 12, 20);
+		}
+	}
+
+	private static void assertBand(AmountRange band, int lower, int upper)
+	{
+		assertEquals(lower, band.getLowerExclusive());
+		assertEquals(upper, band.getUpperInclusive());
 	}
 
 	private TaskRoller.Result roll(MinigameActivity game, AssignmentTier tier, boolean membersWorld)

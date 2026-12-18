@@ -11,12 +11,23 @@ The first catalogue contains four members activities. The rolling and tracking l
 
 The gameval names are available in the project's RuneLite API. Confirm their event timing and behavior during play before enabling live tracking. The logical sources for access gates are [Wintertodt](https://oldschool.runescape.wiki/w/Wintertodt), [Tempoross](https://oldschool.runescape.wiki/w/Tempoross), [Guardians of the Rift](https://oldschool.runescape.wiki/w/Guardians_of_the_Rift), and [Tithe Farm](https://oldschool.runescape.wiki/w/Tithe_Farm).
 
+## Shared amount bands
+
+All minigames use the same tier bands for a given measurement. These are starting values for playtesting.
+
+| Measurement | Easy | Medium | Hard | Elite |
+| --- | --- | --- | --- | --- |
+| Rounds | 1–3 | 4–6 | 7–12 | 13–20 |
+| Points | 1–20 | 21–60 | 61–120 | 121–200 |
+
+Guardians of the Rift and Tithe Farm have a Medium base tier, so the roller excludes Easy for those activities. Disabled tiers leave gaps in the sampled targets, including when the player enables Easy and Hard together.
+
 ## Refresh and progress
 
 - Evaluate membership from the active world and levels from the current character snapshot. Refresh Temple of the Eye status from the client before making a roll if the quest cache can have changed since login. Unknown character information leaves the activity ineligible.
 - Establish the counter baseline only after accepting the assignment and confirming that the client has loaded the same account's data. Observe the named varp or varbit through the corresponding client event. Advance by successful increases for the assigned activity and ignore duplicates. On a world hop or account change, wait for fresh state and resume the saved progress with a new observation baseline. A loaded counter value alone cannot credit an increase.
 - A Tithe Farm balance can decrease when spending rewards and can change during initialization. Count only increases tied to deposits while the player is in Tithe Farm. Observe the new balance after spends without reducing saved task progress. At the balance cap a deposit can award XP without awarding points, so it contributes zero points.
-- The amount bands in the enum are starting values for playtesting. Failed rounds, aborted rounds, and claiming saved rewards leave progress unchanged.
+- Failed rounds, aborted rounds, and claiming saved rewards leave progress unchanged.
 
 ## Withheld modes
 
