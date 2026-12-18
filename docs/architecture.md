@@ -9,6 +9,83 @@ This draft records the code in the repository and proposes a first version of th
 - `DiaryService` holds diary eligibility logic and reads combat achievement completion. Achievement diary definitions already describe requirements such as skill levels, quests, quest points, and combat level.
 - `PersistenceCoordinator` and `JsonFileRepository` store per-account achievement diary snapshots.
 
+## Proposed package layout
+
+Add these packages under `src/main/java/com/gielinor_sessions`. The diagram shows the target layout. The existing player-state, diary, and combat code can stay in place as it is integrated.
+
+```text
+com/gielinor_sessions/
+├── GielinorSessionsPlugin.java        existing RuneLite lifecycle and events
+├── GielinorSessionsConfig.java        existing plugin settings
+├── player_state_domain/               existing player snapshot and client reads
+├── resources/                         existing diary/combat catalogues and readers
+├── task/
+│   ├── TaskType.java                  quest, boss kill, skilling, etc.
+│   ├── AssignmentTier.java            Easy, Medium, Hard, Elite
+│   ├── ObjectiveType.java             elapsed time, XP, kill count, etc.
+│   ├── ActivityDefinition.java        stable ID, type, base tier, requirements, objectives
+│   ├── ObjectiveDefinition.java       method, tier floor, requirements, limits, signal
+│   ├── CompletionSignal.java          signal type and parameters to save with the task
+│   ├── RolledTask.java                 description, chosen objective and target
+│   ├── TaskFilters.java               enabled types, tiers, activities and objective formats
+│   ├── TaskRoller.java                 filters candidates and rolls the assignment
+│   └── requirement/
+│       └── Requirement.java            evaluates a requirement against PlayerState
+├── catalogue/
+│   ├── BossActivity.java              enum of boss encounters
+│   ├── MinigameActivity.java          enum of minigame modes
+│   ├── SkillingActivity.java          enum of skills with method and recipe objectives
+│   ├── DiaryActivityCatalogue.java    adapts existing AD_TASK entries
+│   └── CombatActivityCatalogue.java   adapts existing CB_TASK entries
+├── session/
+│   ├── TaskSession.java               accepted task, progress, timer and baseline
+│   ├── TaskSessionService.java        accept, update, restore and finish a task
+│   └── TaskSessionStore.java          per-account load/save interface
+├── persistence/
+│   ├── PersistenceCoordinator.java    existing async diary persistence
+│   ├── JsonFileRepository.java         existing diary JSON repository
+│   └── JsonTaskSessionStore.java      session JSON persistence and client-thread callbacks
+└── ui/
+    └── GielinorSessionsPanel.java      roll, accept and show progress
+```
+
+Add a quest catalogue when quest prerequisites are available and a clue catalogue when their progress signals are ready. Place roller and session tests under the matching packages in `src/test/java`.
+
+## Interfaces and composition
+
+| Contract | Implementations and callers |
+| --- | --- |
+| `Requirement` | Existing skill, quest, quest-point, combat-level, and OR checks can satisfy this contract through `AD_REQUIREMENT` extending `Requirement`. New gates use the shared interface. `TaskRoller` checks the requirements on the activity and its objective. |
+| `TaskSessionStore` | `JsonTaskSessionStore` implements the per-account load/save contract. `TaskSessionService` calls it. Tests can supply an in-memory store. |
+| RuneLite `Plugin` and `PluginPanel` | The existing `GielinorSessionsPlugin` extends `Plugin`. `GielinorSessionsPanel` extends `PluginPanel` and displays the task and session state. |
+
+Each catalogue enum entry supplies an `ActivityDefinition`. Each `ActivityDefinition` contains `ObjectiveDefinition` values, and each objective contains a `CompletionSignal` and any requirements specific to it. Diary and combat adapters produce the same definitions from the code already in the repository. The roller takes a collection of definitions and returns `RolledTask` values. A boss kill, crafting job, and minigame round target all use the same task class. For example, a Crafting entry can supply both an XP objective and a green d'hide body objective, with the level requirement and exact-XP signal on the latter.
+
+```mermaid
+flowchart LR
+    Game["RuneLite events"] --> Plugin["GielinorSessionsPlugin"]
+    Plugin --> State["PlayerStateService"]
+    State --> Roll["TaskRoller"]
+    Catalogue["Catalogue definitions"] --> Roll
+    Filters["TaskFilters"] --> Roll
+    Roll --> Offer["RolledTask"]
+    Offer --> Panel["GielinorSessionsPanel"]
+    Panel -->|"Accept"| Session["TaskSessionService"]
+    Plugin -->|"Progress events"| Session
+    Session -->|"Progress and elapsed time"| Panel
+    Session --> Store["TaskSessionStore"]
+    Store --> Json["Per-account session JSON"]
+```
+
+Keep game reads and RuneLite events at the plugin boundary. The roller uses captured state and catalogue definitions. The session service uses observed progress and elapsed time, and the panel formats them for display. Session JSON stores the accepted assignment and its completion signal as data so loading can restore the exact target. Perform file I/O off the client thread, reuse the existing file access and persistence patterns, and reject stale account callbacks after a character switch. Store session data separately from existing diary snapshots.
+
+## Implementation order
+
+1. Add the task model, shared requirement contract, and roller. Adapt a small set of existing diary entries first and verify that locked, unverified, and completed tasks cannot roll.
+2. Add one boss, one minigame mode, and one skill with multiple objectives. Verify that method-level requirements and tier limits remove invalid combinations before selection.
+3. Add accepted-session tracking and JSON recovery. Verify progress after logout and relogin with the same account and isolation when switching accounts.
+4. Add the RuneLite panel, then expand the approved pools as their requirements and progress signals are verified.
+
 ## Task types and objectives
 
 A task type identifies what the player will do. An objective defines what the player must finish or how much progress they must make. Each activity has a stable ID, one task type, one base tier, requirements, and a set of supported objectives. Requirements and limits can also vary by objective or method.
