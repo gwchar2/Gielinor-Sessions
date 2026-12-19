@@ -225,6 +225,29 @@ public class TaskSessionServiceTest
 		assertEquals(1, service.current().orElseThrow().getProgress());
 	}
 
+	@Test
+	public void completesRecoveredQuestOnlyForTheMatchingQuestAndActiveProfile()
+	{
+		RolledTask quest = new RolledTask(TaskType.QUEST, "quest.cooks-assistant", "Cook's Assistant",
+		    AssignmentTier.EASY, "complete", ObjectiveType.QUEST_COMPLETION, "Complete Cook's Assistant", 1,
+		    new CompletionSignal(CompletionSignal.Type.QUEST_STATUS, "COOKS_ASSISTANT"));
+		activate(STANDARD);
+		assertTrue(service.accept(quest, null));
+
+		activate(BETA);
+		service.observeComplete(CompletionSignal.Type.QUEST_STATUS, "COOKS_ASSISTANT");
+		assertTrue(service.current().isEmpty());
+		assertEquals(TaskSession.Status.ACTIVE, store.sessions.get(STANDARD).getStatus());
+
+		activate(STANDARD);
+		assertEquals(quest, service.current().orElseThrow().getTask());
+		service.observeComplete(CompletionSignal.Type.QUEST_STATUS, "RUNE_MYSTERIES");
+		assertEquals(0, service.current().orElseThrow().getProgress());
+		service.observeComplete(CompletionSignal.Type.QUEST_STATUS, "COOKS_ASSISTANT");
+		assertEquals(TaskSession.Status.COMPLETE, store.sessions.get(STANDARD).getStatus());
+		assertEquals(1, store.sessions.get(STANDARD).getProgress());
+	}
+
 	private void activate(String profile)
 	{
 		service.start();

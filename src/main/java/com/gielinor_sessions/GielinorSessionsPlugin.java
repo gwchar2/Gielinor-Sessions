@@ -1,6 +1,7 @@
 package com.gielinor_sessions;
 
 import com.gielinor_sessions.catalogue.DiaryActivityCatalogue;
+import com.gielinor_sessions.catalogue.QuestActivity;
 import com.gielinor_sessions.catalogue.SkillingActivity;
 import com.gielinor_sessions.persistence.DiarySnapshot;
 import com.gielinor_sessions.persistence.JsonTaskSessionStore;
@@ -27,6 +28,7 @@ import com.google.inject.Provides;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -40,14 +42,18 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Player;
+import net.runelite.api.Quest;
+import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
 import net.runelite.api.events.AccountHashChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WidgetLoaded;
 import net.runelite.api.events.WorldChanged;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.RuneScapeProfile;
@@ -63,6 +69,8 @@ import net.runelite.client.util.Filepath;
 @PluginDescriptor(name = "Gielinor Sessions", internalName = "gielinor-sessions", legacyDataDirectory = "geilinor-sessions")
 public class GielinorSessionsPlugin extends Plugin
 {
+	private static final int QUEST_REFRESH_TICKS = 10;
+
 	@Inject
 	private Client client;
 	@Inject
@@ -95,6 +103,10 @@ public class GielinorSessionsPlugin extends Plugin
 	private boolean persistenceReady;
 	private String activeAccountName;
 	private long accountGeneration;
+	private boolean questCheckPending;
+	private long observedQuestInstance;
+	private Quest activeQuest;
+	private int ticksSinceQuestCheck;
 	private final Map<AD_TASK, Boolean> observedSinceLogin = new HashMap<>();
 
 	@Override
@@ -160,6 +172,7 @@ public class GielinorSessionsPlugin extends Plugin
 		if (activateTaskProfile())
 		{
 			taskSessions.current().ifPresent(this::seedSkillBaseline);
+			refreshQuestProgress();
 			taskSessions.tick();
 		}
 		publishPanel(false);
@@ -284,14 +297,31 @@ public class GielinorSessionsPlugin extends Plugin
 		{
 			catalogue.addAll(SkillingActivity.entries(membersWorld, client::getSkillExperience));
 		}
-		return new RollInputs(catalogue, membersWorld, observed);
+		Map<Quest, QuestState> quests = new EnumMap<>(Quest.class);
+		if (filters.enables(TaskType.QUEST) && RuneScapeProfileType.getCurrent(client) == RuneScapeProfileType.STANDARD)
+		{
+			catalogue.addAll(QuestActivity.entries());
+			playerService.refreshQuestPoints();
+			for (Quest quest : QuestActivity.questsToRead())
+			{
+				quests.put(quest, playerService.refreshQuest(quest));
+			}
+		}
+		return new RollInputs(catalogue, membersWorld, observed, quests);
 	}
 
 	private Status availability(ActivityDefinition activity, RollInputs inputs)
 	{
-		return activity.getType() == TaskType.ACHIEVEMENT_DIARY
-		    ? DiaryActivityCatalogue.availability(activity, inputs.membersWorld, inputs.observed, diaryService::isGroupCompleted)
-		    : Status.MET;
+		switch (activity.getType())
+		{
+			case ACHIEVEMENT_DIARY:
+				return DiaryActivityCatalogue.availability(activity, inputs.membersWorld, inputs.observed,
+				    diaryService::isGroupCompleted);
+			case QUEST:
+				return QuestActivity.availability(activity, inputs.membersWorld, inputs.quests);
+			default:
+				return Status.MET;
+		}
 	}
 
 	@Subscribe
@@ -305,6 +335,46 @@ public class GielinorSessionsPlugin extends Plugin
 		    event.getSkill(),
 		    event.getLevel(),
 		    event.getXp());
+	}
+
+	@Subscribe
+	public void onVarbitChanged(VarbitChanged event)
+	{
+		// The starter quests all award quest points. Defer the script read until the next game tick.
+		if (event.getVarpId() == VarPlayerID.QP)
+		{
+			questCheckPending = true;
+		}
+	}
+
+	private void refreshQuestProgress()
+	{
+		long instance = taskSessions.activeInstance();
+		boolean newInstance = observedQuestInstance != instance;
+		if (newInstance)
+		{
+			observedQuestInstance = instance;
+			activeQuest = taskSessions.current()
+			    .filter(session -> session.getStatus() == TaskSession.Status.ACTIVE)
+			    .flatMap(session -> QuestActivity.questForSignal(session.getTask().getCompletionSignal()))
+			    .orElse(null);
+		}
+		if (activeQuest == null)
+		{
+			questCheckPending = false;
+			return;
+		}
+		if (!newInstance && !questCheckPending && ++ticksSinceQuestCheck < QUEST_REFRESH_TICKS)
+		{
+			return;
+		}
+
+		questCheckPending = false;
+		ticksSinceQuestCheck = 0;
+		if (playerService.refreshQuest(activeQuest) == QuestState.FINISHED)
+		{
+			taskSessions.observeComplete(CompletionSignal.Type.QUEST_STATUS, activeQuest.name());
+		}
 	}
 
 	@Subscribe
@@ -336,6 +406,7 @@ public class GielinorSessionsPlugin extends Plugin
 				return baseline != null && taskSessions.accept(task, baseline);
 			case ELAPSED_TIME:
 			case DIARY_TASK_STATUS:
+			case QUEST_STATUS:
 				return taskSessions.accept(task, null);
 			default:
 				return false;
@@ -455,8 +526,8 @@ public class GielinorSessionsPlugin extends Plugin
 				offerNotice = "No supported objectives match those task types and tiers.";
 				break;
 			case UNVERIFIED_DATA:
-				offerNotice = filters.enables(TaskType.ACHIEVEMENT_DIARY) && inputs.membersWorld
-				    && !hasLumbridgeObservation(inputs.observed)
+				offerNotice = filters.enables(TaskType.ACHIEVEMENT_DIARY) && !filters.enables(TaskType.QUEST)
+				    && inputs.membersWorld && !hasLumbridgeObservation(inputs.observed)
 				    ? "Open the Lumbridge & Draynor diary and roll again."
 				    : "Task requirements or completion could not be verified.";
 				break;
@@ -631,12 +702,15 @@ public class GielinorSessionsPlugin extends Plugin
 		private final List<ActivityDefinition> catalogue;
 		private final boolean membersWorld;
 		private final Map<AD_TASK, Boolean> observed;
+		private final Map<Quest, QuestState> quests;
 
-		private RollInputs(List<ActivityDefinition> catalogue, boolean membersWorld, Map<AD_TASK, Boolean> observed)
+		private RollInputs(List<ActivityDefinition> catalogue, boolean membersWorld, Map<AD_TASK, Boolean> observed,
+		    Map<Quest, QuestState> quests)
 		{
 			this.catalogue = catalogue;
 			this.membersWorld = membersWorld;
 			this.observed = observed;
+			this.quests = quests;
 		}
 	}
 
