@@ -32,6 +32,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 	private final JCheckBox diaries = new JCheckBox("Achievement diaries", true);
 	private final JCheckBox skilling = new JCheckBox("Skilling", true);
 	private final JCheckBox quests = new JCheckBox("Quests", false);
+	private final JCheckBox bosses = new JCheckBox("Bosses", false);
 	private final Map<AssignmentTier, JCheckBox> tiers = new EnumMap<>(AssignmentTier.class);
 	private final JButton roll = new JButton("Roll task");
 	private final JButton accept = new JButton("Accept");
@@ -54,6 +55,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 		content.add(diaries);
 		content.add(skilling);
 		content.add(quests);
+		content.add(bosses);
 
 		content.add(Box.createVerticalStrut(8));
 		content.add(new JLabel("Assignment tiers"));
@@ -109,6 +111,7 @@ public final class GielinorSessionsPanel extends PluginPanel
 		diaries.addActionListener(event -> filtersChanged(invalidateOffer));
 		skilling.addActionListener(event -> filtersChanged(invalidateOffer));
 		quests.addActionListener(event -> filtersChanged(invalidateOffer));
+		bosses.addActionListener(event -> filtersChanged(invalidateOffer));
 		tiers.values().forEach(box -> box.addActionListener(event -> filtersChanged(invalidateOffer)));
 		render(shown);
 	}
@@ -164,6 +167,10 @@ public final class GielinorSessionsPanel extends PluginPanel
 		if (quests.isSelected())
 		{
 			types.add(TaskType.QUEST);
+		}
+		if (bosses.isSelected())
+		{
+			types.add(TaskType.BOSS_KILL);
 		}
 		Set<AssignmentTier> enabledTiers = EnumSet.noneOf(AssignmentTier.class);
 		tiers.forEach((tier, box) -> {

@@ -18,7 +18,7 @@ All bosses share these provisional kill-count bands. The roller skips disabled t
 | Hard | 37–72 |
 | Elite | 73–120 |
 
-Use the active character's login state and the current world's membership flag at roll time. Refresh these on login, world hop, and account change. To offer Vorkath after a quest is completed in the same session, refresh the state from the RuneLite quest API at the client boundary. An unknown quest state leaves Vorkath out of the roll. The Mole's spade and a way through Sarachnis's webs are supplies the player can bring. Combat levels and equipment recommendations are outside eligibility.
+The panel's Bosses checkbox starts unchecked. Boss offers require a standard profile in a members world. Both rolling and accepting refresh Dragon Slayer II through the RuneLite quest API, so Vorkath can become eligible during the same session. An unknown quest state leaves Vorkath out of the roll. The Mole's spade and a way through Sarachnis's webs are supplies the player can bring. Combat levels and equipment recommendations are outside eligibility.
 
 ## Progress hookup
 
@@ -31,7 +31,7 @@ Each definition identifies a personal `BOSS_KILL_COUNT` signal by the stable enc
 | Sarachnis | `TOTAL_SARACHNIS_KILLS` |
 | Vorkath | `TOTAL_VORKATH_KILLS` |
 
-The server's last value is distinct from the client's locally writable copy. Account-aware client wiring must wait for the active profile and record a verified count at acceptance. A zero could be the default for a value the client has never received, so exclude that target from live offers while the count is unverified. After a world hop or login, reestablish a trusted baseline before applying later increases. Repeated or lower values cannot advance the task. A nearby NPC death, other players' kills, and chat display messages supply no progress evidence.
+The server's last value is distinct from the client's locally writable copy. A boss offer needs a verified count, and acceptance re-reads it for the active profile. A zero could be the default for a value the client has never received, so a boss may require one independent kill before the first task can roll. While a boss task is active, the plugin reads only its own counter once per game tick. A restored task establishes a fresh baseline before applying later increases, which excludes kills earned while logged out. Repeated or lower values cannot advance the task. A nearby NPC death, other players' kills, and chat display messages supply no progress evidence.
 
 Independent packet evidence shows Scurrius's [personal varp rising at kill completion](https://clockworkrs.com/docs/content/bosses/scurrius/capture). Verify that each counter is populated across login/world hops and changes with the character's own kills in the RuneLite development client. A named VarPlayer alone does not establish that it is synchronized at all times. [RuneLite VarPlayer guide](https://github.com/runelite/wiki/blob/master/VarPlayers%2C-VarBits%2C-and-VarClients.md)
 
