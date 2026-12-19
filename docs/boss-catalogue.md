@@ -22,9 +22,18 @@ Use the active character's login state and the current world's membership flag a
 
 ## Progress hookup
 
-Each definition identifies a personal `BOSS_KILL_COUNT` signal by the stable encounter ID. The future session tracker should use a verified local player's count or a confirmed personal completion event. RuneLite's [Chat Commands implementation](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/plugins/chatcommands/ChatCommandsPlugin.java) shows the client-visible kill-count message format. Map the verified name in each message to its stable ID. A boss dying nearby, a group total, or another player's message supplies no progress evidence.
+Each definition identifies a personal `BOSS_KILL_COUNT` signal by the stable encounter ID. `BossKillCounters` maps the target to one of the following [RuneLite gameval VarPlayers](https://github.com/runelite/runelite/blob/master/runelite-api/src/main/java/net/runelite/api/gameval/VarPlayerID.java). Read it on the client thread using [`Client.getServerVarpValue`](https://static.runelite.net/runelite-api/apidocs/net/runelite/api/Client.html#getServerVarpValue(int)).
 
-Record the verified count at acceptance and advance progress from positive changes for that account and target. After a world hop or login, reestablish trustworthy observations before reconciling progress. Deduplicate repeated reports and handle missing or lower counters without inventing progress. This PR supplies definitions only. It does not register the catalogue in the live plugin or subscribe to progress events.
+| Encounter | Personal count |
+| --- | --- |
+| Scurrius | `TOTAL_RAT_BOSS_KILLS` |
+| Giant Mole | `TOTAL_MOLE_KILLS` |
+| Sarachnis | `TOTAL_SARACHNIS_KILLS` |
+| Vorkath | `TOTAL_VORKATH_KILLS` |
+
+The server's last value is distinct from the client's locally writable copy. Account-aware client wiring must wait for the active profile and record a verified count at acceptance. A zero could be the default for a value the client has never received, so exclude that target from live offers while the count is unverified. After a world hop or login, reestablish a trusted baseline before applying later increases. Repeated or lower values cannot advance the task. A nearby NPC death, other players' kills, and chat display messages supply no progress evidence.
+
+Independent packet evidence shows Scurrius's [personal varp rising at kill completion](https://clockworkrs.com/docs/content/bosses/scurrius/capture). Verify that each counter is populated across login/world hops and changes with the character's own kills in the RuneLite development client. A named VarPlayer alone does not establish that it is synchronized at all times. [RuneLite VarPlayer guide](https://github.com/runelite/wiki/blob/master/VarPlayers%2C-VarBits%2C-and-VarClients.md)
 
 ## Encounters awaiting access checks
 
