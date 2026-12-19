@@ -53,3 +53,15 @@ Roll the skill first. Within that skill, roll an eligible objective and any meth
 | Agility | Train Agility or gain Agility XP | Complete laps at a named course when lap tracking is available |
 
 Use the shared [skilling tier bands](skilling-catalogue.md) for time, XP, and item targets. Validate the level and unlock requirements for a specific recipe or activity, such as a named Agility course. Material, component, and inventory checks are outside eligibility. A production objective also needs its exact XP signal verified before it can enter the roll.
+
+## Quests
+
+Quest tasks target one verified unfinished quest in its listed tier. Standard free worlds can offer free quests. Members-only quests require a members world. Skill gates use base levels even when the game allows temporary boosts. Supplies and suggested combat levels are outside eligibility.
+
+| Tier | Quest | Enforced gates |
+| --- | --- | --- |
+| Easy | [Cook's Assistant](https://oldschool.runescape.wiki/w/Cook%27s_Assistant) | None |
+| Easy | [Rune Mysteries](https://oldschool.runescape.wiki/w/Rune_Mysteries) | None |
+| Medium | [Lost City](https://oldschool.runescape.wiki/w/Lost_City) | Members world, 31 Crafting, 36 Woodcutting |
+| Medium | [The Lost Tribe](https://oldschool.runescape.wiki/w/The_Lost_Tribe) | Members world, Rune Mysteries and Goblin Diplomacy complete, 13 Agility, 13 Thieving, 17 Mining |
+| Hard | [Underground Pass](https://oldschool.runescape.wiki/w/Underground_Pass) | Members world, Plague City and Biohazard complete, 25 Ranged |

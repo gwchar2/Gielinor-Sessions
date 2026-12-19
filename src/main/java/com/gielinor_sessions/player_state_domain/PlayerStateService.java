@@ -89,7 +89,7 @@ public class PlayerStateService
 					break;
 			}
 		}
-		playerState.setQuestPoints(client.getVarpValue(VarPlayerID.QP));
+		refreshQuestPoints();
 	}
 
 	public Map<AD_TASK, Boolean> updateAchievementDiaries()
@@ -104,40 +104,53 @@ public class PlayerStateService
 		log.debug("Skill: {} Level: {} exp: {}", _skill.getName(), _level, _exp);
 	}
 
-	public void refreshQuest(Quest _qst)
+	public QuestState refreshQuest(Quest quest)
 	{
-		boolean changed = false;
-		QuestState state = _qst.getState(client);
-		Set<Quest> completedQuestSet = playerState.getCompletedQuestSet();
-		Set<Quest> notStartedQuestSet = playerState.getNotStartedQuestSet();
-		Set<Quest> inProgressQuestSet = playerState.getInProgressQuestSet();
-
-		if (notStartedQuestSet.contains(_qst) && state != QuestState.NOT_STARTED)
+		QuestState state = readQuestState(quest);
+		Set<Quest> completed = playerState.getCompletedQuestSet();
+		Set<Quest> notStarted = playerState.getNotStartedQuestSet();
+		Set<Quest> inProgress = playerState.getInProgressQuestSet();
+		QuestState previous = completed.contains(quest) ? QuestState.FINISHED
+		    : notStarted.contains(quest) ? QuestState.NOT_STARTED
+		    : inProgress.contains(quest) ? QuestState.IN_PROGRESS : null;
+		if (state != previous)
 		{
-			notStartedQuestSet.remove(_qst);
-			changed = true;
-		}
-		else if (inProgressQuestSet.contains(_qst) && state != QuestState.IN_PROGRESS)
-		{
-			inProgressQuestSet.remove(_qst);
-			changed = true;
-		}
-
-		if (changed)
-		{
-			switch (state)
+			completed.remove(quest);
+			notStarted.remove(quest);
+			inProgress.remove(quest);
+			if (state == QuestState.FINISHED)
 			{
-				case IN_PROGRESS:
-					inProgressQuestSet.add(_qst);
-					break;
-				case FINISHED:
-					completedQuestSet.add(_qst);
-					playerState.setQuestPoints(client.getVarpValue(VarPlayerID.QP));
-					break;
-				default:
-					return;
+				completed.add(quest);
 			}
-			log.debug("Quest status changed for {} to {}", _qst.getName(), state.name());
+			else if (state == QuestState.NOT_STARTED)
+			{
+				notStarted.add(quest);
+			}
+			else if (state == QuestState.IN_PROGRESS)
+			{
+				inProgress.add(quest);
+			}
+			log.debug("Quest {} state {} -> {}", quest.name(), previous, state);
+		}
+		return state;
+	}
+
+	public void refreshQuestPoints()
+	{
+		int points = client.getVarpValue(VarPlayerID.QP);
+		playerState.setQuestPoints(points >= 0 ? points : null);
+	}
+
+	private QuestState readQuestState(Quest quest)
+	{
+		try
+		{
+			return quest.getState(client);
+		}
+		catch (RuntimeException e)
+		{
+			log.debug("Could not verify quest {} ({})", quest.name(), e.getClass().getSimpleName());
+			return null;
 		}
 	}
 }
