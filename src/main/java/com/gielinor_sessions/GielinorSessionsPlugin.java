@@ -1,5 +1,7 @@
 package com.gielinor_sessions;
 
+import com.gielinor_sessions.catalogue.BossActivity;
+import com.gielinor_sessions.catalogue.BossKillCounters;
 import com.gielinor_sessions.catalogue.DiaryActivityCatalogue;
 import com.gielinor_sessions.catalogue.QuestActivity;
 import com.gielinor_sessions.catalogue.SkillingActivity;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Random;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -171,7 +174,7 @@ public class GielinorSessionsPlugin extends Plugin
 	{
 		if (activateTaskProfile())
 		{
-			taskSessions.current().ifPresent(this::seedSkillBaseline);
+			taskSessions.current().ifPresent(this::refreshCounterProgress);
 			refreshQuestProgress();
 			taskSessions.tick();
 		}
@@ -297,6 +300,14 @@ public class GielinorSessionsPlugin extends Plugin
 		{
 			catalogue.addAll(SkillingActivity.entries(membersWorld, client::getSkillExperience));
 		}
+		if (filters.enables(TaskType.BOSS_KILL) && RuneScapeProfileType.getCurrent(client) == RuneScapeProfileType.STANDARD)
+		{
+			catalogue.addAll(BossActivity.entries());
+			if (membersWorld)
+			{
+				playerService.refreshQuest(Quest.DRAGON_SLAYER_II);
+			}
+		}
 		Map<Quest, QuestState> quests = new EnumMap<>(Quest.class);
 		if (filters.enables(TaskType.QUEST) && RuneScapeProfileType.getCurrent(client) == RuneScapeProfileType.STANDARD)
 		{
@@ -319,6 +330,13 @@ public class GielinorSessionsPlugin extends Plugin
 				    diaryService::isGroupCompleted);
 			case QUEST:
 				return QuestActivity.availability(activity, inputs.membersWorld, inputs.quests);
+			case BOSS_KILL:
+				if (BossActivity.availability(inputs.membersWorld) == Status.UNMET)
+				{
+					return Status.UNMET;
+				}
+				return BossKillCounters.read(activity.getId(), client::getServerVarpValue).isPresent()
+				    ? Status.MET : Status.UNKNOWN;
 			default:
 				return Status.MET;
 		}
@@ -404,6 +422,14 @@ public class GielinorSessionsPlugin extends Plugin
 			case EXACT_SKILL_XP_GAIN:
 				Integer baseline = readSkillCounter(signal);
 				return baseline != null && taskSessions.accept(task, baseline);
+			case BOSS_KILL_COUNT:
+				OptionalInt bossBaseline = readBossCounter(signal);
+				if (bossBaseline.isEmpty())
+				{
+					log.debug("Personal boss kill baseline unavailable for {}", signal.getTargetId());
+					return false;
+				}
+				return taskSessions.accept(task, bossBaseline.getAsInt());
 			case ELAPSED_TIME:
 			case DIARY_TASK_STATUS:
 			case QUEST_STATUS:
@@ -458,26 +484,45 @@ public class GielinorSessionsPlugin extends Plugin
 		return true;
 	}
 
-	private void seedSkillBaseline(TaskSession session)
+	private void refreshCounterProgress(TaskSession session)
 	{
-		if (session.getStatus() != TaskSession.Status.ACTIVE || session.getLastCounter() != null)
+		if (session.getStatus() != TaskSession.Status.ACTIVE)
 		{
 			return;
 		}
 		CompletionSignal signal = session.getTask().getCompletionSignal();
 		switch (signal.getType())
 		{
+			case BOSS_KILL_COUNT:
+				readBossCounter(signal).ifPresent(total ->
+				    taskSessions.observeCounter(signal.getType(), signal.getTargetId(), total));
+				break;
 			case SKILL_XP_GAIN:
 			case EXACT_SKILL_XP_GAIN:
-				Integer counter = readSkillCounter(signal);
-				if (counter != null)
+				if (session.getLastCounter() == null)
 				{
-					taskSessions.observeSkillXp(skillId(signal), counter);
+					Integer counter = readSkillCounter(signal);
+					if (counter != null)
+					{
+						taskSessions.observeSkillXp(skillId(signal), counter);
+					}
 				}
 				break;
 			default:
 				break;
 		}
+	}
+
+	private OptionalInt readBossCounter(CompletionSignal signal)
+	{
+		if (!playerStateInitialized || initializePlayerState || client.getGameState() != GameState.LOGGED_IN
+		    || client.getLocalPlayer() == null || !activeAccountName.equals(client.getLocalPlayer().getName())
+		    || RuneScapeProfileType.getCurrent(client) != RuneScapeProfileType.STANDARD
+		    || !client.getWorldType().contains(WorldType.MEMBERS))
+		{
+			return OptionalInt.empty();
+		}
+		return BossKillCounters.read(signal.getTargetId(), client::getServerVarpValue);
 	}
 
 	private Integer readSkillCounter(CompletionSignal signal)
@@ -527,6 +572,7 @@ public class GielinorSessionsPlugin extends Plugin
 				break;
 			case UNVERIFIED_DATA:
 				offerNotice = filters.enables(TaskType.ACHIEVEMENT_DIARY) && !filters.enables(TaskType.QUEST)
+				    && !filters.enables(TaskType.BOSS_KILL)
 				    && inputs.membersWorld && !hasLumbridgeObservation(inputs.observed)
 				    ? "Open the Lumbridge & Draynor diary and roll again."
 				    : "Task requirements or completion could not be verified.";

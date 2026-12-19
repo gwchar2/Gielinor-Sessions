@@ -120,6 +120,33 @@ public class TaskSessionServiceTest
 	}
 
 	@Test
+	public void bossTaskResumesFromTheFirstOnlineTotalAndCountsOnlyPersonalTargetIncreases()
+	{
+		CompletionSignal scurrius = new CompletionSignal(CompletionSignal.Type.BOSS_KILL_COUNT, "boss.scurrius");
+		RolledTask bossTask = new RolledTask(TaskType.BOSS_KILL, scurrius.getTargetId(), "Scurrius",
+		    AssignmentTier.EASY, "kill-count", ObjectiveType.KILL_COUNT, "Kill Scurrius 4 times.", 4, scurrius);
+		activate(STANDARD);
+		assertTrue(service.accept(bossTask, 12));
+		service.observeCounter(scurrius.getType(), "boss.giant-mole", 100);
+		service.observeCounter(scurrius.getType(), scurrius.getTargetId(), 13);
+		service.observeCounter(scurrius.getType(), scurrius.getTargetId(), 13);
+		service.observeCounter(scurrius.getType(), scurrius.getTargetId(), 12);
+		assertEquals(1, service.current().orElseThrow().getProgress());
+
+		service.suspend();
+		activate(BETA);
+		service.observeCounter(scurrius.getType(), scurrius.getTargetId(), 100);
+		assertTrue(service.current().isEmpty());
+		service.suspend();
+		activate(STANDARD);
+		service.observeCounter(scurrius.getType(), scurrius.getTargetId(), 43);
+		assertEquals(1, service.current().orElseThrow().getProgress());
+		service.observeCounter(scurrius.getType(), scurrius.getTargetId(), 46);
+		assertEquals(TaskSession.Status.COMPLETE, service.current().orElseThrow().getStatus());
+		assertEquals(4, service.current().orElseThrow().getProgress());
+	}
+
+	@Test
 	public void checkpointsFrequentProgressOnThePeriodicTick()
 	{
 		activate(STANDARD);
