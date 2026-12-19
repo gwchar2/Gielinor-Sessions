@@ -69,6 +69,8 @@ import net.runelite.client.util.Filepath;
 @PluginDescriptor(name = "Gielinor Sessions", internalName = "gielinor-sessions", legacyDataDirectory = "geilinor-sessions")
 public class GielinorSessionsPlugin extends Plugin
 {
+	private static final int QUEST_REFRESH_TICKS = 10;
+
 	@Inject
 	private Client client;
 	@Inject
@@ -102,7 +104,9 @@ public class GielinorSessionsPlugin extends Plugin
 	private String activeAccountName;
 	private long accountGeneration;
 	private boolean questCheckPending;
-	private long lastCheckedQuestInstance;
+	private long observedQuestInstance;
+	private Quest activeQuest;
+	private int ticksSinceQuestCheck;
 	private final Map<AD_TASK, Boolean> observedSinceLogin = new HashMap<>();
 
 	@Override
@@ -345,27 +349,32 @@ public class GielinorSessionsPlugin extends Plugin
 
 	private void refreshQuestProgress()
 	{
-		long activeInstance = taskSessions.activeInstance();
-		if (!questCheckPending && lastCheckedQuestInstance == activeInstance)
+		long instance = taskSessions.activeInstance();
+		boolean newInstance = observedQuestInstance != instance;
+		if (newInstance)
+		{
+			observedQuestInstance = instance;
+			activeQuest = taskSessions.current()
+			    .filter(session -> session.getStatus() == TaskSession.Status.ACTIVE)
+			    .flatMap(session -> QuestActivity.questForSignal(session.getTask().getCompletionSignal()))
+			    .orElse(null);
+		}
+		if (activeQuest == null)
+		{
+			questCheckPending = false;
+			return;
+		}
+		if (!newInstance && !questCheckPending && ++ticksSinceQuestCheck < QUEST_REFRESH_TICKS)
 		{
 			return;
 		}
 
 		questCheckPending = false;
-		lastCheckedQuestInstance = activeInstance;
-		taskSessions.current().ifPresent(session -> {
-			if (session.getStatus() != TaskSession.Status.ACTIVE)
-			{
-				return;
-			}
-			CompletionSignal signal = session.getTask().getCompletionSignal();
-			QuestActivity.questForSignal(signal).ifPresent(quest -> {
-				if (playerService.refreshQuest(quest) == QuestState.FINISHED)
-				{
-					taskSessions.observeComplete(CompletionSignal.Type.QUEST_STATUS, quest.name());
-				}
-			});
-		});
+		ticksSinceQuestCheck = 0;
+		if (playerService.refreshQuest(activeQuest) == QuestState.FINISHED)
+		{
+			taskSessions.observeComplete(CompletionSignal.Type.QUEST_STATUS, activeQuest.name());
+		}
 	}
 
 	@Subscribe
